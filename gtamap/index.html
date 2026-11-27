@@ -101,6 +101,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .seg button{height:42px;font:17px/1 var(--d);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--c);color:#0a0f1c}
+.un{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:36px;font:500 14px var(--t);color:var(--mute)}
+.un i{width:16px;height:16px;box-shadow:inset 0 0 0 2px #56607d}
+.un[aria-pressed=true]{color:var(--ink)}
+.un[aria-pressed=true] i{background:var(--c);box-shadow:none}
 #ml{list-style:none;margin:0;padding:4px 0;overflow-y:auto;flex:1;overscroll-behavior:contain}
 #ml.off{opacity:.45}
 #ml .grp{padding:16px 16px 6px;font:15px/1 var(--d);text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
@@ -151,6 +155,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
    <button class="x" id="mx" aria-label="Close list"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg></button>
    <div class="mt"><svg viewBox="0 0 24 24"><path id="mg" fill-rule="evenodd" d=""/></svg><div><b id="mn"></b><span id="mc"></span></div></div>
    <div class="seg" role="group" aria-label="Show or hide on map"><button id="mshow" aria-pressed="true">Show</button><button id="mhide" aria-pressed="false">Hide</button></div>
+   <button class="un" id="un" aria-pressed="false"><i></i>Include places with no name</button>
   </div>
   <ul id="ml"></ul>
  </section>
@@ -190,7 +195,8 @@ const catExpr=['match',['get','class'],...CATS.flatMap((C,i)=>C.k.length?[C.k,i]
 const colExpr=['match',['get','class'],...CATS.flatMap(C=>C.k.length?[C.k,C.c]:[]),CATS[OTHER].c];
 const imgExpr=['match',['get','class'],...CATS.flatMap((C,i)=>C.k.length?[C.k,'cat-'+i]:[]),'cat-'+OTHER];
 const ON=CATS.map(()=>true);
-const onFilter=()=>['in',['get','cat'],['literal',ON.map((v,i)=>v?i:-1).filter(i=>i>=0)]];
+let UNNAMED=false;
+const onFilter=()=>{const f=['in',['get','cat'],['literal',ON.map((v,i)=>v?i:-1).filter(i=>i>=0)]];return UNNAMED?f:['all',f,['!=',['get','name'],'']]};
 const colByCat=['match',['get','cat'],...CATS.flatMap((C,i)=>[i,C.c]),CATS[OTHER].c],imgByCat=['match',['get','cat'],...CATS.flatMap((C,i)=>[i,'cat-'+i]),'cat-'+OTHER];
 const pretty=s=>(s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 
@@ -266,7 +272,7 @@ const miles=m=>{const mi=m/1609.34;return mi<.1?`${Math.round(m*3.281/10)*10} ft
 const card=document.getElementById('card'),go=document.getElementById('go');let sel=null,routed=null;
 function select(f){sel=f;const C=CATS[f.cat];
  const chip=document.getElementById('chip');chip.style.setProperty('--c',C.c);chip.innerHTML=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg>`;chip.append(C.n);
- document.getElementById('csub').textContent=f.named?pretty(f.sub):'Unnamed';document.getElementById('cn').textContent=f.name;
+ document.getElementById('csub').textContent=f.named?pretty(f.sub):'No name on the map';document.getElementById('cn').textContent=f.name;
  const p=document.getElementById('cd');p.textContent='';const a=document.createElement('a');a.href=`https://www.openstreetmap.org/?mlat=${f.ll[1]}&mlon=${f.ll[0]}#map=19/${f.ll[1]}/${f.ll[0]}`;a.textContent='View on OpenStreetMap';p.append(a);
  const d=hav(here(),f.ll);document.getElementById('cm').textContent=miles(d);document.getElementById('cw').textContent=`about ${Math.max(1,Math.round(d*1.3/80))} min walk`;
  map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:f.ll}});syncGo();card.hidden=false;markRow()}
@@ -291,7 +297,7 @@ function applyFilter(){if(!map.getLayer('poi-dots'))return;map.setFilter('poi-do
 function setOn(i,v){ON[i]=v;rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(sel&&!ON[sel.cat])closeCard();applyFilter()}
 function loaded(){const out=[];for(const list of TC.values())for(const f of list)out.push(toF(f));return out}
 function fillMenu(){if(openCat<0)return;const i=openCat,C=CATS[i],h=here(),b=map.getBounds();
- const items=loaded().filter(o=>o.cat===i&&b.contains(o.ll)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]);
+ const items=loaded().filter(o=>o.cat===i&&(UNNAMED||o.named)&&b.contains(o.ll)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]);
  document.getElementById('mc').textContent=`${items.length.toLocaleString()} in view, nearest first`;
  const bands=[['Within 5 min walk',0,400],['5 to 15 min',400,1200],['15 to 30 min',1200,2400],['Farther',2400,Infinity]];
  const f=document.createDocumentFragment();rowOf=new Map();
@@ -306,6 +312,7 @@ function openMenu(i){openCat=i;const C=CATS[i];menu.style.setProperty('--c',C.c)
  rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded',+b.dataset.i===i));menu.hidden=false;if(narrow.matches&&!card.hidden)closeCard()}
 function closeMenu(){openCat=-1;menu.hidden=true;rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded','false'))}
 rail.addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;const i=+b.dataset.i;i===openCat?closeMenu():openMenu(i)});
+const unb=document.getElementById('un');unb.onclick=()=>{UNNAMED=!UNNAMED;unb.setAttribute('aria-pressed',UNNAMED);applyFilter();fillMenu()};
 mshow.onclick=()=>setOn(openCat,true);mhide.onclick=()=>setOn(openCat,false);document.getElementById('mx').onclick=closeMenu;
 
 /* ---------- deep place loader: fetch full-detail tiles for the view and keep them ---------- */
@@ -319,11 +326,11 @@ function want(){const s=map.getSource('omt');tpl=tpl||(s&&s.tiles&&s.tiles[0]);i
 function pump(){while(active<8&&queue.length){const k=queue.shift();if(TC.has(k)||pend.has(k))continue;pend.add(k);active++;loadTile(k).catch(()=>{}).finally(()=>{active--;pend.delete(k);pump();if(!active&&!queue.length)refresh()})}}
 async function loadTile(k){const[x,y]=k.split('/').map(Number),r=await fetch(tpl.replace('{z}',Z).replace('{x}',x).replace('{y}',y));if(!r.ok){TC.set(k,[]);return}
  const vt=new VT(new PBF(await r.arrayBuffer())),L=vt.layers.poi,out=[];
- if(L)for(let i=0;i<L.length;i++){const f=L.feature(i);if(f.type!==1)continue;const g=f.toGeoJSON(x,y,Z);let co=g.geometry.coordinates;if(g.geometry.type==='MultiPoint')co=co[0];const p=f.properties,o={class:p.class,subclass:p.subclass,name:p['name:latin']||p.name||'',rank:p.rank??99};o.cat=catOf(o);out.push({type:'Feature',geometry:{type:'Point',coordinates:[+co[0].toFixed(6),+co[1].toFixed(6)]},properties:o})}
+ if(L)for(let i=0;i<L.length;i++){const f=L.feature(i);if(f.type!==1)continue;const g=f.toGeoJSON(x,y,Z);let co=g.geometry.coordinates;if(g.geometry.type==='MultiPoint')co=co[0];const p=f.properties,o={class:p.class,subclass:p.subclass,name:p.name||p['name:latin']||p.name_en||p['name:en']||p.name_int||'',rank:p.rank??99};o.cat=catOf(o);out.push({type:'Feature',geometry:{type:'Point',coordinates:[+co[0].toFixed(6),+co[1].toFixed(6)]},properties:o})}
  TC.set(k,out);if(TC.size>MAXT)TC.delete(TC.keys().next().value);clearTimeout(upT);upT=setTimeout(push,250)}
 function push(){const seen=new Set(),fs=[];for(const list of TC.values())for(const f of list){const c=f.geometry.coordinates,key=f.properties.name+c[0]+c[1];if(seen.has(key))continue;seen.add(key);fs.push(f)}const s=map.getSource('allpoi');if(s)s.setData({type:'FeatureCollection',features:fs});refresh()}
 const HV=new Map();
-function harvest(){let n=0;for(const f of map.querySourceFeatures('omt',{sourceLayer:'poi'})){if(f.geometry.type!=='Point')continue;const p=f.properties,c=f.geometry.coordinates,o={class:p.class,subclass:p.subclass,name:p['name:latin']||p.name||'',rank:p.rank??99};o.cat=catOf(o);const k=o.name+c[0].toFixed(5)+c[1].toFixed(5);if(!HV.has(k)){HV.set(k,{type:'Feature',geometry:{type:'Point',coordinates:[+c[0].toFixed(6),+c[1].toFixed(6)]},properties:o});n++}}
+function harvest(){let n=0;for(const f of map.querySourceFeatures('omt',{sourceLayer:'poi'})){if(f.geometry.type!=='Point')continue;const p=f.properties,c=f.geometry.coordinates,o={class:p.class,subclass:p.subclass,name:p.name||p['name:latin']||p.name_en||p['name:en']||p.name_int||'',rank:p.rank??99};o.cat=catOf(o);const k=o.name+c[0].toFixed(5)+c[1].toFixed(5);if(!HV.has(k)){HV.set(k,{type:'Feature',geometry:{type:'Point',coordinates:[+c[0].toFixed(6),+c[1].toFixed(6)]},properties:o});n++}}
  if(n){TC.set('seen',[...HV.values()]);clearTimeout(upT);upT=setTimeout(push,250)}}
 map.on('idle',harvest);
 map.on('moveend',()=>{libs.then(want)});map.on('sourcedata',e=>{if(e.sourceId==='omt'&&!tpl)libs.then(want)});
@@ -343,7 +350,7 @@ map.on('idle',()=>{if(Date.now()-lastRev>400){lastRev=Date.now();refresh()}});
 const q=document.getElementById('q'),res=document.getElementById('res');let sT=null,sN=0;
 function row(name,sub,color,fn){const li=document.createElement('li'),b=document.createElement('button'),i=document.createElement('i'),d=document.createElement('div'),n=document.createElement('b'),s=document.createElement('span');i.style.setProperty('--c',color);n.textContent=name;s.textContent=sub;d.append(n,s);b.append(i,d);b.type='button';b.setAttribute('role','option');b.onclick=()=>{res.hidden=true;q.value='';q.blur();fn()};li.append(b);return li}
 q.addEventListener('input',()=>{const v=q.value.trim();clearTimeout(sT);if(!v){res.hidden=true;return}
- const lv=v.toLowerCase(),h=here(),local=loaded().filter(o=>o.name.toLowerCase().includes(lv)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]).slice(0,5);
+ const lv=v.toLowerCase(),h=here(),local=loaded().filter(o=>o.named&&o.name.toLowerCase().includes(lv)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]).slice(0,5);
  res.replaceChildren(...local.map(([o,d])=>row(o.name,`${CATS[o.cat].n}, ${miles(d)}`,CATS[o.cat].c,()=>{select(o);map.easeTo({center:o.ll,zoom:17})})));res.hidden=false;
  const my=++sN;sT=setTimeout(async()=>{try{const c=map.getCenter();const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(v)}&lat=${c.lat}&lon=${c.lng}&limit=6&lang=en`);const j=await r.json();if(my!==sN)return;
   j.features.forEach(f=>{const p=f.properties,ll=f.geometry.coordinates,sub=[p.street,p.city||p.county,p.state,p.country].filter(Boolean).join(', ');res.append(row(p.name||p.street||v,sub,'#9aa6c4',()=>{if(p.extent)map.fitBounds([[p.extent[0],p.extent[3]],[p.extent[2],p.extent[1]]],{maxZoom:17,padding:60});else map.flyTo({center:ll,zoom:16})}))});
