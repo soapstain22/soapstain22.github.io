@@ -343,7 +343,7 @@ function refresh(){if(!map.getLayer('poi-dots'))return;const vis=map.queryRender
  st.innerHTML='';const b=document.createElement('b');b.textContent=seen.size.toLocaleString();const s=document.createElement('span');s.textContent=active>0||queue.length?`places in view, loading ${active+queue.length} more areas`:(map.getZoom()<Z_LOAD?'places in view. Zoom in to load more':'places in view, all drawn');st.append(b,s);
  fillMenu();clearTimeout(revT);revT=setTimeout(reverse,600)}
 async function reverse(){const c=map.getCenter();try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${c.lat}&lon=${c.lng}&lang=en`);const j=await r.json(),p=(j.features[0]||{}).properties||{};
- const a=p.district||p.locality||p.suburb||p.name||p.city||'Open water',z=p.city||p.county||p.state||'';if(map.getZoom()>=10)loadHoods(p.city||p.county||'');wh.innerHTML='';const b=document.createElement('b');b.textContent=a;const s=document.createElement('span');s.textContent=z;wh.append(b,s)}catch(e){}}
+ const a=p.district||p.locality||p.suburb||p.name||p.city||'Open water',z=p.city||p.county||p.state||'';hoodZ=z;wh.innerHTML='';const b=document.createElement('b');b.textContent=a;const s=document.createElement('span');s.textContent=z+(hoodMsg?' · '+hoodMsg:'');wh.append(b,s);if(map.getZoom()>=10)loadHoods(p.city||p.county||'')}catch(e){}}
 map.on('idle',()=>{if(Date.now()-lastRev>400){lastRev=Date.now();refresh()}});
 /* ---------- Hoodmaps: crowd vibes per city from hoodmaps.com/api/{city} (60 req/min per IP, no key) ---------- */
 const HC=[['Hipsters','#ff7ac2',/hip/],['Tourists','#ffb347',/tour/],['Rich','#6fe3a0',/rich|wealth/],['Normies','#c9cfdc',/norm/],['Suits','#6fb7ff',/suit|business|office/],['Uni','#ffe066',/uni|student|college/]];
@@ -368,12 +368,39 @@ function hoodParse(j,ref){const out=[],seen=new Set();
 const slugs=c=>{const s=c.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return s?[...new Set([s,s.replace(/-/g,'')])]:[]};
 function hoodStore(k,v){try{localStorage.setItem('hm:'+k,JSON.stringify({t:Date.now(),v}))}catch(e){}}
 function hoodStored(k){try{const o=JSON.parse(localStorage.getItem('hm:'+k));if(o&&Date.now()-o.t<864e5)return o.v}catch(e){}return undefined}
+let hoodZ='',hoodMsg='';
+function hoodSay(m){hoodMsg=m;const e=wh.querySelector('span');if(e)e.textContent=hoodZ+(m?' · '+m:'')}
 async function hoodFetch(slug,ref){if(HOOD.has(slug))return HOOD.get(slug);let v=hoodStored(slug);
- if(v===undefined){try{const r=await fetch(`https://hoodmaps.com/api/${encodeURIComponent(slug)}`,{headers:{Accept:'application/json'}});
-   if(r.status===429)return null;v=r.ok?hoodParse(await r.json(),ref):[];if(!r.ok&&r.status!==404)return null;hoodStore(slug,v)}catch(e){return null}}
+ if(v===undefined){let r;try{r=await fetch(`https://hoodmaps.com/api/${encodeURIComponent(slug)}`,{headers:{Accept:'application/json'}})}catch(e){return'blocked'}
+  if(r.status===429)return'busy';if(!r.ok&&r.status!==404)return'error';try{v=r.ok?hoodParse(await r.json(),ref):[]}catch(e){v=[]}hoodStore(slug,v)}
  HOOD.set(slug,v);return v}
-async function loadHoods(city){const ref=map.getCenter().toArray(),cand=slugs(city);if(!cand.length||cand.includes(hoodSlug))return;const my=++hoodN;
- for(const s of cand){const fs=await hoodFetch(s,ref);if(my!==hoodN)return;if(fs&&fs.length){hoodSlug=s;map.getSource('hood')?.setData({type:'FeatureCollection',features:fs});return}}}
+let mcpTools=null,mcpSid='',mcpId=0;
+async function mcp(method,params){const h={'Content-Type':'application/json',Accept:'application/json, text/event-stream'};if(mcpSid)h['Mcp-Session-Id']=mcpSid;
+ const r=await fetch('https://hoodmaps.com/mcp',{method:'POST',headers:h,body:JSON.stringify({jsonrpc:'2.0',id:++mcpId,method,params:params||{}})});
+ const sid=r.headers.get('Mcp-Session-Id');if(sid)mcpSid=sid;if(r.status===429)throw'busy';
+ const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){for(const l of t.split('\n'))if(l.startsWith('data:'))try{const o=JSON.parse(l.slice(5));if(o.result||o.error)j=o}catch(e){}}
+ if(!j||j.error)throw'error';return j.result}
+function mcpOut(res){const out=[];if(!res)return out;if(res.structuredContent)out.push(res.structuredContent);
+ for(const c of res.content||[])if(c.type==='text')try{out.push(JSON.parse(c.text))}catch(e){out.push(c.text)}return out}
+function mcpArgs(tool,vals){const props=Object.keys((tool&&tool.inputSchema&&tool.inputSchema.properties)||{}),a={};
+ for(const[re,v]of vals){const k=props.find(k=>re.test(k)&&!(k in a));if(k)a[k]=v}return a}
+async function mcpTool(name,vals){if(!mcpTools){try{mcpTools=(await mcp('tools/list')).tools}catch(e){await mcp('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'gtamap',version:'1'}});mcpTools=(await mcp('tools/list')).tools}}
+ const t=(mcpTools||[]).find(t=>t.name===name);if(!t)throw'error';return mcpOut(await mcp('tools/call',{name,arguments:mcpArgs(t,vals)}))}
+function slugFrom(outs,city){const want=slugs(city)[0];let best='';
+ (function walk(v){if(!v||typeof v!=='object')return;if(Array.isArray(v)){v.forEach(walk);return}
+  const sl=typeof v.slug==='string'?v.slug:'',nm=str(v,['name','city','title']);if(sl&&!best&&(slugs(nm)[0]===want||slugs(sl)[0]===want||sl.startsWith(want)))best=sl;for(const k in v)walk(v[k])})(outs);
+ if(!best)for(const o of outs)if(typeof o==='string'){const m=o.match(new RegExp('\\b('+want.replace(/-/g,'[-_]?')+'[a-z0-9-]*)\\b','i'));if(m){best=m[1];break}}
+ return best}
+async function hoodMcp(city,ref){const key='mcp:'+slugs(city)[0];let v=hoodStored(key);if(v!==undefined)return v;
+ try{const slug=slugFrom(await mcpTool('list_cities',[[/query|search|q|city|name/i,city]]),city);if(!slug){hoodStore(key,[]);return[]}
+  const fs=hoodParse(await mcpTool('get_city_vibes',[[/slug|city/i,slug]]),ref);hoodStore(key,fs);return fs}
+ catch(e){return e==='busy'?'busy':e==='error'?'error':'blocked'}}
+async function loadHoods(city){const ref=map.getCenter().toArray(),cand=slugs(city);if(!cand.length||cand.includes(hoodSlug))return;const my=++hoodN;let why='';
+ const show=(s,fs)=>{hoodSlug=s;map.getSource('hood')?.setData({type:'FeatureCollection',features:fs});hoodSay(`Hoodmaps ${fs.length} area${fs.length===1?'':'s'}`)};
+ for(const s of cand){const fs=await hoodFetch(s,ref);if(my!==hoodN)return;if(Array.isArray(fs)){if(fs.length){show(s,fs);return}}else why=fs}
+ const fs=await hoodMcp(city,ref);if(my!==hoodN)return;if(Array.isArray(fs)){if(fs.length){show(cand[0],fs);return}}else why=why||fs;
+ map.getSource('hood')?.setData(empty());hoodSlug='';
+ hoodSay(why==='blocked'?'Hoodmaps unreachable from this page':why==='busy'?'Hoodmaps busy, try in a minute':why==='error'?'Hoodmaps error':`Hoodmaps has no map for ${city}`)}
 map.on('load',()=>{map.addSource('hood',{type:'geojson',data:empty()});
  map.addLayer({id:'hood-wash',type:'circle',source:'hood',maxzoom:17,paint:{'circle-color':['get','col'],'circle-opacity':['interpolate',['linear'],['zoom'],10,.22,15,.14,17,0],'circle-blur':.9,'circle-radius':['interpolate',['exponential',2],['zoom'],10,14,14,120,17,900]}},'bld-shadow');
  map.addLayer({id:'hood-names',type:'symbol',source:'hood',minzoom:11,layout:{'text-field':['format',['upcase',['get','name']],{'font-scale':1},['case',['!=',['get','tag'],''],['concat','\n',['get','tag']],''],{'font-scale':.72,'text-font':['literal',F.i]}],'text-font':F.b,'text-size':zi(11,11,16,16),'text-max-width':10,'text-line-height':1.15,'text-padding':6},paint:{'text-color':['get','col'],'text-halo-color':'#05080f','text-halo-width':1.8,'text-opacity':['interpolate',['linear'],['zoom'],16,1,18,.35]}},'places');
