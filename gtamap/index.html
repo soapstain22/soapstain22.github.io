@@ -33,6 +33,7 @@ html,body{height:100%;margin:0;background:#14224a;color:var(--ink);font:15px/1.4
 .me svg{position:relative;width:26px;height:26px;filter:drop-shadow(0 2px 2px #000)}
 @keyframes pulse{from{transform:scale(.5);opacity:.9}to{transform:scale(1.6);opacity:0}}
 .card a{color:#c9d0e2}
+.card .cam{display:block;width:100%;aspect-ratio:22/15;object-fit:cover;background:#05080f;margin:4px 0 12px}
 .msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 22px;max-width:320px;text-align:center;font-size:14px;color:#c3cadc}
 @media (prefers-reduced-motion:reduce){.me::before{animation:none;opacity:.5}}
 button{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0;cursor:pointer}
@@ -171,6 +172,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
   <div class="kind"><span class="chip" id="chip"></span><span id="csub"></span></div>
   <h2 id="cn"></h2>
   <p id="cd"></p>
+  <img class="cam" id="cimg" alt="" hidden>
   <div class="row"><div class="dist"><b id="cm"></b><span id="cw"></span></div><button class="go" id="go">Set route</button></div>
  </aside>
 </div>
@@ -239,8 +241,8 @@ const style={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{
  ]};
 
 /* ---------- map ---------- */
-const START=[-80.1300,25.7907];
-const map=new maplibregl.Map({container:'map',style,center:START,zoom:15,minZoom:2,maxZoom:19.5,attributionControl:false,dragRotate:true,pitchWithRotate:true});
+const LINKED=/^#[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash);let VIEW=null;try{VIEW=JSON.parse(localStorage.getItem('gtamap:view'))}catch(e){}
+const map=new maplibregl.Map({container:'map',style,hash:true,center:VIEW?VIEW.c:[0,20],zoom:VIEW?VIEW.z:2,minZoom:2,maxZoom:19.5,attributionControl:false,dragRotate:true,pitchWithRotate:true});
 map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://hoodmaps.com">Hoodmaps</a> · <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),'bottom-right');
 
 /* badge icons, drawn once per category */
@@ -260,7 +262,8 @@ map.on('load',()=>{CATS.forEach((C,i)=>map.addImage('cat-'+i,badgeImage(i),{pixe
 const empty=()=>({type:'FeatureCollection',features:[]});
 
 /* ---------- you ---------- */
-let ME=null,meMarker=null,first=true;
+let ME=null,meMarker=null,first=!LINKED;
+map.on('moveend',()=>{try{localStorage.setItem('gtamap:view',JSON.stringify({c:map.getCenter().toArray(),z:map.getZoom()}))}catch(e){}});
 function setMe(lng,lat){ME=[lng,lat];if(!meMarker){const el=document.createElement('div');el.className='me';el.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff" stroke="#04060d" stroke-width="2" stroke-linejoin="round"/></svg>';meMarker=new maplibregl.Marker({element:el}).setLngLat(ME).addTo(map)}else meMarker.setLngLat(ME);
  if(first){first=false;map.jumpTo({center:ME,zoom:16})}}
 if(navigator.geolocation)navigator.geolocation.watchPosition(p=>setMe(p.coords.longitude,p.coords.latitude),()=>{},{enableHighAccuracy:true,maximumAge:5000});
@@ -270,7 +273,7 @@ const miles=m=>{const mi=m/1609.34;return mi<.1?`${Math.round(m*3.281/10)*10} ft
 
 /* ---------- card & routing ---------- */
 const card=document.getElementById('card'),go=document.getElementById('go');let sel=null,routed=null;
-function select(f){sel=f;const C=CATS[f.cat];
+function select(f){camOff();sel=f;const C=CATS[f.cat];
  const chip=document.getElementById('chip');chip.style.setProperty('--c',C.c);chip.innerHTML=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg>`;chip.append(C.n);
  document.getElementById('csub').textContent=f.named?pretty(f.sub):'No name on the map';document.getElementById('cn').textContent=f.name;
  const p=document.getElementById('cd');p.textContent='';const a=document.createElement('a');a.href=`https://www.openstreetmap.org/?mlat=${f.ll[1]}&mlon=${f.ll[0]}#map=19/${f.ll[1]}/${f.ll[0]}`;a.textContent='View on OpenStreetMap';p.append(a);
@@ -283,10 +286,10 @@ go.onclick=async()=>{if(!sel)return;if(routed===sel.key){routed=null;map.getSour
   map.getSource('route').setData({type:'Feature',geometry:rt.geometry});if(sel&&sel.key===key){document.getElementById('cm').textContent=miles(rt.distance);document.getElementById('cw').textContent=`${Math.max(1,Math.round(rt.duration/60))} min walk`}}
  catch(e){map.getSource('route').setData({type:'Feature',geometry:{type:'LineString',coordinates:[a,b]}});document.getElementById('cw').textContent='Straight line, routing unavailable'}
  routed=key;syncGo();const bb=new maplibregl.LngLatBounds(a,a).extend(b);map.fitBounds(bb,{padding:{top:120,bottom:80,left:120,right:narrow.matches?40:420},maxZoom:17})};
-function closeCard(){card.hidden=true;sel=null;map.getSource('sel')?.setData(empty());markRow()}
+function closeCard(){camOff();card.hidden=true;sel=null;map.getSource('sel')?.setData(empty());markRow()}
 document.getElementById('x').onclick=closeCard;
 const toF=f=>{const p=f.properties,ll=f.geometry.coordinates;return{named:!!p.name,name:p.name||pretty(p.subclass||p.class),sub:p.subclass||p.class,cat:p.cat??catOf(p),ll,key:`${p.name}|${(+ll[0]).toFixed(5)}|${(+ll[1]).toFixed(5)}`}};
-map.on('click',e=>{const hits=map.queryRenderedFeatures([[e.point.x-12,e.point.y-14],[e.point.x+12,e.point.y+8]],{layers:['poi-icons','poi-dots']});if(hits.length){const f=toF(hits[0]);select(f);if(map.getZoom()<15.5)map.easeTo({center:f.ll,zoom:16.5})}else{const h=map.getLayer('hood-names')?map.queryRenderedFeatures([[e.point.x-16,e.point.y-16],[e.point.x+16,e.point.y+16]],{layers:['hood-names']}):[];h.length?selectHood(h[0]):closeCard()}});
+map.on('click',e=>{const ch=map.getLayer('cams')?map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['cams']}):[];if(ch.length){selectCam(ch[0]);return}const wkh=map.getLayer('wiki-dots')?map.queryRenderedFeatures([[e.point.x-9,e.point.y-9],[e.point.x+9,e.point.y+9]],{layers:['wiki-dots','wiki-names']}):[];if(wkh.length){selectWiki(wkh[0]);return}const hits=map.queryRenderedFeatures([[e.point.x-12,e.point.y-14],[e.point.x+12,e.point.y+8]],{layers:['poi-icons','poi-dots']});if(hits.length){const f=toF(hits[0]);select(f);if(map.getZoom()<15.5)map.easeTo({center:f.ll,zoom:16.5})}else{const h=map.getLayer('hood-names')?map.queryRenderedFeatures([[e.point.x-16,e.point.y-16],[e.point.x+16,e.point.y+16]],{layers:['hood-names']}):[];h.length?selectHood(h[0]):closeCard()}});
 ['poi-icons','poi-dots'].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')});
 
 /* ---------- rail & list drawer ---------- */
@@ -346,7 +349,7 @@ async function reverse(){const c=map.getCenter();try{const r=await fetch(`https:
  const a=p.district||p.locality||p.suburb||p.name||p.city||'Open water',z=p.city||p.county||p.state||'';hoodZ=z;wh.innerHTML='';const b=document.createElement('b');b.textContent=a;const s=document.createElement('span');s.textContent=z+(hoodMsg?' · '+hoodMsg:'');wh.append(b,s);if(map.getZoom()>=10)loadHoods(p.city||p.county||'')}catch(e){}}
 map.on('idle',()=>{if(Date.now()-lastRev>400){lastRev=Date.now();refresh()}});
 /* ---------- Hoodmaps: crowd vibes per city from hoodmaps.com/api/{city} (60 req/min per IP, no key). Areas arrive as areas[{name,category,at:[lat,lng],tag}] ---------- */
-const HC=[['Hipsters','#ff7ac2',/hip/],['Tourists','#ffb347',/tour/],['Rich','#6fe3a0',/rich|wealth/],['Normies','#c9cfdc',/norm/],['Suits','#6fb7ff',/suit|business|office/],['Uni','#ffe066',/uni|student|college/]];
+const HC=[['Hipsters','#ff7ac2',/hip/],['Tourists','#ffb347',/tour/],['Rich','#6fe3a0',/rich|wealth/],['Normies','#c9cfdc',/norm/],['Suits','#6fb7ff',/suit|business|office/],['Uni','#ffe066',/uni|student|college/],['Sketchy','#ff5f57',/crime|sketch/]];
 const hoodCat=v=>{const t=String(v||'').toLowerCase();const i=HC.findIndex(h=>h[2].test(t));return i<0?-1:i};
 const HOOD=new Map();let hoodSlug='',hoodN=0;
 const fin=v=>{const n=typeof v==='string'&&v.trim()!==''?+v:v;return Number.isFinite(n)?n:null};
@@ -361,21 +364,21 @@ const str=(o,ks)=>{for(const k of ks)if(typeof o[k]==='string'&&o[k].trim())retu
 function hoodParse(j,ref){const out=[],seen=new Set();
  const add=(ll,name,tag,cat)=>{if(!name){name=tag;tag=''}const ci=hoodCat(cat),k=name+ll[0].toFixed(4)+ll[1].toFixed(4);
   if(!seen.has(k)){seen.add(k);out.push({type:'Feature',geometry:{type:'Point',coordinates:[+ll[0].toFixed(6),+ll[1].toFixed(6)]},properties:{name,tag,hc:ci,col:ci<0?'#9aa6c4':HC[ci][1]}})}};
- if(j&&Array.isArray(j.areas)){for(const a of j.areas){if(!a||!Array.isArray(a.at))continue;const y=fin(a.at[0]),x=fin(a.at[1]);
-  if(y===null||x===null||Math.abs(y)>90||Math.abs(x)>180)continue;const name=str(a,['name']),tag=str(a,['tag']);if(name||tag)add([x,y],name,tag,str(a,['category']))}
-  return out}
+ const areas=l=>{for(const a of l){if(!a||!Array.isArray(a.at))continue;const y=fin(a.at[0]),x=fin(a.at[1]);
+  if(y===null||x===null||Math.abs(y)>90||Math.abs(x)>180)continue;const name=str(a,['name']),tag=str(a,['tag']);if(name||tag)add([x,y],name,tag,str(a,['category']))}};
  (function walk(v,d){if(!v||typeof v!=='object'||d>7)return;if(Array.isArray(v)){v.forEach(x=>walk(x,d+1));return}
+  if(Array.isArray(v.areas)&&v.areas.some(a=>a&&Array.isArray(a.at))){areas(v.areas);return}
   const ll=hoodLL(v,ref);let name=str(v,['name','area','area_name','title','hood','neighborhood','neighbourhood']),tag=str(v,['headline_tag','headlineTag','headline','top_tag','tag','label','text']);
   if(ll&&(name||tag))add(ll,name,tag,str(v,['category','cat','vibe','type','kind']));
   for(const k in v)if(v[k]&&typeof v[k]==='object')walk(v[k],d+1)})(j,0);
  return out}
 const slugs=c=>{const s=c.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return s?[...new Set([s,s.replace(/-/g,'')])]:[]};
-function hoodStore(k,v){try{localStorage.setItem('hm:'+k,JSON.stringify({t:Date.now(),v}))}catch(e){}}
-function hoodStored(k){try{const o=JSON.parse(localStorage.getItem('hm:'+k));if(o&&Date.now()-o.t<864e5)return o.v}catch(e){}return undefined}
+function hoodStore(k,v){try{localStorage.setItem('hm2:'+k,JSON.stringify({t:Date.now(),v}))}catch(e){}}
+function hoodStored(k){try{const o=JSON.parse(localStorage.getItem('hm2:'+k));if(o&&Date.now()-o.t<864e5)return o.v}catch(e){}return undefined}
 let hoodZ='',hoodMsg='';
 function hoodSay(m){hoodMsg=m;const e=wh.querySelector('span');if(e)e.textContent=hoodZ+(m?' · '+m:'')}
 async function hoodFetch(slug,ref){if(HOOD.has(slug))return HOOD.get(slug);let v=hoodStored(slug);
- if(v===undefined){let r;try{r=await fetch(`https://hoodmaps.com/api/${encodeURIComponent(slug)}`,{headers:{Accept:'application/json'}})}catch(e){return'blocked'}
+ if(v===undefined){let r;try{r=await fetch(`https://hoodmaps.com/api/${encodeURIComponent(slug)}`,{headers:{Accept:'application/json'}})}catch(e){HOOD.set(slug,'blocked');return'blocked'}
   if(r.status===429)return'busy';if(!r.ok&&r.status!==404)return'error';try{v=r.ok?hoodParse(await r.json(),ref):[]}catch(e){v=[]}hoodStore(slug,v)}
  HOOD.set(slug,v);return v}
 let mcpTools=null,mcpSid='',mcpId=0;
@@ -395,21 +398,84 @@ function slugFrom(outs,city){const want=slugs(city)[0];let best='';
   const sl=typeof v.slug==='string'?v.slug:'',nm=str(v,['name','city','title']);if(sl&&!best&&(slugs(nm)[0]===want||slugs(sl)[0]===want||sl.startsWith(want)))best=sl;for(const k in v)walk(v[k])})(outs);
  if(!best)for(const o of outs)if(typeof o==='string'){const m=o.match(new RegExp('\\b('+want.replace(/-/g,'[-_]?')+'[a-z0-9-]*)\\b','i'));if(m){best=m[1];break}}
  return best}
-async function hoodMcp(city,ref){const key='mcp:'+slugs(city)[0];let v=hoodStored(key);if(v!==undefined)return v;
+async function hoodMcp(city,ref){const key='mcp:'+slugs(city)[0];if(HOOD.has(key))return HOOD.get(key);let v=hoodStored(key);if(v!==undefined)return v;
  try{const slug=slugFrom(await mcpTool('list_cities',[[/query|search|q|city|name/i,city]]),city);if(!slug){hoodStore(key,[]);return[]}
   const fs=hoodParse(await mcpTool('get_city_vibes',[[/slug|city/i,slug]]),ref);hoodStore(key,fs);return fs}
- catch(e){return e==='busy'?'busy':e==='error'?'error':'blocked'}}
-async function loadHoods(city){const ref=map.getCenter().toArray(),cand=slugs(city);if(!cand.length||cand.includes(hoodSlug))return;const my=++hoodN;let why='';
- const show=(s,fs)=>{hoodSlug=s;map.getSource('hood')?.setData({type:'FeatureCollection',features:fs});hoodSay(`Hoodmaps ${fs.length} area${fs.length===1?'':'s'}`)};
- for(const s of cand){const fs=await hoodFetch(s,ref);if(my!==hoodN)return;if(Array.isArray(fs)){if(fs.length){show(s,fs);return}}else why=fs}
- const fs=await hoodMcp(city,ref);if(my!==hoodN)return;if(Array.isArray(fs)){if(fs.length){show(cand[0],fs);return}}else why=why||fs;
- map.getSource('hood')?.setData(empty());hoodSlug='';
- hoodSay(why==='blocked'?'Hoodmaps unreachable from this page':why==='busy'?'Hoodmaps busy, try in a minute':why==='error'?'Hoodmaps error':`Hoodmaps has no map for ${city}`)}
+ catch(e){const w=e==='busy'?'busy':e==='error'?'error':'blocked';if(w!=='busy')HOOD.set(key,w);return w}}
+const HR=8e4,near=(fs,ref)=>fs.some(f=>hav(ref,f.geometry.coordinates)<HR);
+const ckey=(n,c)=>slugs(String(n).replace(/\s+city$/i,''))[0]+'|'+String(c||'').toLowerCase();
+async function hoodCities(){if(HOOD.has('cities'))return HOOD.get('cities');let v=hoodStored('cities');
+ if(v===undefined){try{v={};for(const o of await mcpTool('list_cities',[[/query|search|q|city|name/i,'']]))for(const c of (o&&o.cities)||[])if(c.slug)v[ckey(c.city,c.country)]=c.slug;
+  if(Object.keys(v).length)hoodStore('cities',v)}catch(e){v={}}}
+ HOOD.set('cities',v);return v}
+async function hoodNear(ref){const cell='near:'+ref.map(x=>x.toFixed(1)).join(',');if(HOOD.has(cell))return HOOD.get(cell);const cs=await hoodCities(),out=[];
+ try{const j=await (await fetch(`https://photon.komoot.io/reverse?lat=${ref[1]}&lon=${ref[0]}&radius=60&limit=20&lang=en&osm_tag=place:city&osm_tag=place:town`)).json();
+  for(const f of j.features||[]){const p=f.properties||{},sl=cs[ckey(p.name,p.country)];if(sl&&!out.some(o=>o[0]===sl))out.push([sl,p.name])}}catch(e){}
+ const v=out.slice(0,3);HOOD.set(cell,v);return v}
+async function loadHoods(city){const ref=map.getCenter().toArray(),close=await hoodNear(ref);
+ const cand=close.length?close.map(c=>c[0]):slugs(city),key=cand.join('+');if(!key||key===hoodSlug)return;const my=++hoodN;let why='',up=false;
+ const miss=()=>{for(const s of cand)if(HOOD.get(s)==='blocked'){HOOD.set(s,[]);hoodStore(s,[])}};
+ const show=(fs,from)=>{miss();hoodSlug=key;map.getSource('hood')?.setData({type:'FeatureCollection',features:fs});hoodSay(`Hoodmaps ${fs.length} area${fs.length===1?'':'s'}`+(from?` from ${from}`:''))};
+ if(close.length){const all=[],from=[],seen=new Set();
+  for(const c of close){const fs=await hoodFetch(c[0],ref);if(my!==hoodN)return;if(!Array.isArray(fs)){why=fs;continue}up=true;
+   if(fs.length&&near(fs,ref))from.push(c[1]);else continue;for(const f of fs){const k=f.properties.name+'|'+f.geometry.coordinates;if(!seen.has(k)){seen.add(k);all.push(f)}}}
+  if(all.length){show(all,from.join(', '));return}}
+ else{for(const s of cand){const fs=await hoodFetch(s,ref);if(my!==hoodN)return;if(Array.isArray(fs)){up=true;if(fs.length&&near(fs,ref)){show(fs,'');return}}else why=fs}
+  const fs=await hoodMcp(city,ref);if(my!==hoodN)return;if(Array.isArray(fs)){if(fs.length&&near(fs,ref)){show(fs,'');return}up=true}else why=why||fs}
+ if(up){miss();if(why==='blocked')why=''}
+ map.getSource('hood')?.setData(empty());hoodSlug=why==='busy'?'':key;
+ hoodSay(why==='blocked'?'Hoodmaps unreachable from this page':why==='busy'?'Hoodmaps busy, try in a minute':why==='error'?'Hoodmaps error':'No Hoodmaps city nearby')}
 map.on('load',()=>{map.addSource('hood',{type:'geojson',data:empty()});
  map.addLayer({id:'hood-wash',type:'circle',source:'hood',maxzoom:17,paint:{'circle-color':['get','col'],'circle-opacity':['interpolate',['linear'],['zoom'],10,.22,15,.14,17,0],'circle-blur':.9,'circle-radius':['interpolate',['exponential',2],['zoom'],10,14,14,120,17,900]}},'bld-shadow');
  map.addLayer({id:'hood-names',type:'symbol',source:'hood',minzoom:11,layout:{'text-field':['format',['upcase',['get','name']],{'font-scale':1},['case',['!=',['get','tag'],''],['concat','\n',['get','tag']],''],{'font-scale':.72,'text-font':['literal',F.i]}],'text-font':F.b,'text-size':zi(11,11,16,16),'text-max-width':10,'text-line-height':1.15,'text-padding':6},paint:{'text-color':['get','col'],'text-halo-color':'#05080f','text-halo-width':1.8,'text-opacity':['interpolate',['linear'],['zoom'],16,1,18,.35]}},'places');
  map.on('mouseenter','hood-names',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','hood-names',()=>map.getCanvas().style.cursor='')});
-function selectHood(f){const p=f.properties,ll=f.geometry.coordinates,ci=+p.hc;sel={key:'hood|'+p.name+'|'+ll[0]+'|'+ll[1],ll,cat:-1,name:p.name};
+/* ---------- NYC DOT traffic cameras: positions from nyc-traffic-cams.json (refreshed daily by .github/workflows/nyc-cams.yml), images live from webcams.nyctmc.org ---------- */
+const NYC=[-73.94,40.7],cimg=document.getElementById('cimg');let CAMS=null,camT=0;
+async function loadCams(){if(CAMS||hav(map.getCenter().toArray(),NYC)>6e4)return;CAMS=[];
+ try{CAMS=(await (await fetch('nyc-traffic-cams.json')).json()).cams||[]}catch(e){}
+ map.getSource('cams')?.setData({type:'FeatureCollection',features:CAMS.map(c=>({type:'Feature',geometry:{type:'Point',coordinates:[c[3],c[2]]},properties:{id:c[0],name:c[1].trim(),area:c[4],on:c[5]}}))})}
+map.on('load',()=>{map.addSource('cams',{type:'geojson',data:empty()});
+ map.addLayer({id:'cams',type:'circle',source:'cams',minzoom:11,paint:{'circle-radius':['interpolate',['linear'],['zoom'],11,2.2,15,4.5,18,7],'circle-color':['case',['==',['get','on'],1],'#7ff0d0','#5b6478'],'circle-stroke-color':'#05080f','circle-stroke-width':1.5}});
+ map.on('mouseenter','cams',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','cams',()=>map.getCanvas().style.cursor='');loadCams()});
+map.on('moveend',loadCams);
+function camOff(){clearInterval(camT);camT=0;cimg.hidden=true;cimg.removeAttribute('src')}
+function selectCam(f){camOff();const p=f.properties,ll=f.geometry.coordinates;sel={key:'cam|'+p.id,ll,cat:-1,name:p.name};
+ const chip=document.getElementById('chip');chip.style.setProperty('--c','#7ff0d0');chip.replaceChildren('Traffic camera');
+ document.getElementById('csub').textContent='NYC DOT · '+p.area;document.getElementById('cn').textContent=p.name;
+ const d=document.getElementById('cd');d.textContent='';const a=document.createElement('a');a.href='https://webcams.nyctmc.org/map';a.target='_blank';a.rel='noopener';a.textContent='NYC DOT traffic cameras';d.append(a);
+ const src=`https://webcams.nyctmc.org/api/cameras/${encodeURIComponent(p.id)}/image`,load=()=>{cimg.src=src+'?t='+Date.now()};
+ const off=document.createElement('span');d.append(off);cimg.onload=()=>{cimg.hidden=false;off.textContent=''};cimg.onerror=()=>{cimg.hidden=true;off.textContent=' · no image right now'};cimg.alt='Live view: '+p.name;load();camT=setInterval(()=>{if(!document.hidden)load()},2000);
+ const m=hav(here(),ll);document.getElementById('cm').textContent=miles(m);document.getElementById('cw').textContent=`about ${Math.max(1,Math.round(m*1.3/80))} min walk`;
+ map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow()}
+/* ---------- Wikipedia: every English article with coordinates near the view, from the geosearch API ---------- */
+const WC=.02,WK=new Set(),WF=new Map(),WUA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};let wkQ=[],wkRun=0,wkHold=0,wkT=0;
+function wkCells(){if(map.getZoom()<12)return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
+ for(let y=Math.floor(b.getSouth()/WC);y<=Math.floor(b.getNorth()/WC);y++)for(let x=Math.floor(b.getWest()/WC);x<=Math.floor(b.getEast()/WC);x++)out.push([x*WC,y*WC,WC,0]);
+ const mid=q=>hav(c,[q[0]+q[2]/2,q[1]+q[2]/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,40)}
+function wkDraw(){if(wkT)return;wkT=setTimeout(()=>{wkT=0;map.getSource('wiki')?.setData({type:'FeatureCollection',features:[...WF.values()]})},400)}
+async function wkCell(x,y,s,d){const k=x.toFixed(4)+','+y.toFixed(4)+','+s;if(WK.has(k))return;WK.add(k);
+ const c=[x+s/2,y+s/2],r=Math.min(1e4,Math.ceil(hav(c,[x,y]))+20);
+ try{const r2=await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${c[1]}|${c[0]}&gsradius=${r}&gslimit=500&format=json&origin=*`,{headers:WUA});
+  if(!r2.ok)throw 0;const g=((await r2.json()).query||{}).geosearch||[];
+  for(const p of g)if(p.lon>=x&&p.lon<x+s&&p.lat>=y&&p.lat<y+s&&!WF.has(p.pageid))WF.set(p.pageid,{type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]},properties:{id:p.pageid,name:p.title}});
+  if(g.length>=500&&d<2){const h=s/2;wkQ.unshift([x,y,h,d+1],[x+h,y,h,d+1],[x,y+h,h,d+1],[x+h,y+h,h,d+1])}wkDraw()}
+ catch(e){WK.delete(k);wkHold=Date.now()+3e4}}
+function wkPump(){while(wkRun<2&&wkQ.length&&Date.now()>wkHold){const t=wkQ.shift();wkRun++;wkCell(...t).finally(()=>{wkRun--;wkPump()})}}
+map.on('load',()=>{map.addSource('wiki',{type:'geojson',data:empty()});
+ map.addLayer({id:'wiki-dots',type:'circle',source:'wiki',minzoom:12,paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,1.8,15,3.5,18,5.5],'circle-color':'#f3e7c4','circle-stroke-color':'#05080f','circle-stroke-width':1.2}});
+ map.addLayer({id:'wiki-names',type:'symbol',source:'wiki',minzoom:15,layout:{'text-field':['get','name'],'text-font':F.i,'text-size':11,'text-max-width':9,'text-anchor':'top','text-offset':[0,.6],'text-optional':true,'text-padding':4},paint:{'text-color':'#f3e7c4','text-halo-color':'#05080f','text-halo-width':1.6}});
+ for(const l of['wiki-dots','wiki-names']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}
+ wkQ=wkCells();wkPump()});
+map.on('moveend',()=>{wkQ=[...wkQ.filter(t=>t[3]>0),...wkCells()];wkPump()});
+async function selectWiki(f){camOff();const p=f.properties,ll=f.geometry.coordinates,url='https://en.wikipedia.org/?curid='+p.id;sel={key:'wiki|'+p.id,ll,cat:-1,name:p.name};
+ const chip=document.getElementById('chip');chip.style.setProperty('--c','#f3e7c4');chip.replaceChildren('Wikipedia');
+ const sub=document.getElementById('csub');sub.textContent='';const h=document.getElementById('cn');h.replaceChildren();const t=document.createElement('a');t.href=url;t.target='_blank';t.rel='noopener';t.textContent=p.name;h.append(t);
+ const d=document.getElementById('cd');d.replaceChildren();const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Read on Wikipedia';d.append(a);
+ const m=hav(here(),ll);document.getElementById('cm').textContent=miles(m);document.getElementById('cw').textContent=`about ${Math.max(1,Math.round(m*1.3/80))} min walk`;
+ map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow();
+ try{const j=await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(p.name.replace(/ /g,'_')),{headers:WUA})).json();if(sel?.key!=='wiki|'+p.id)return;
+  if(j.description)sub.textContent=j.description;if(j.thumbnail&&j.thumbnail.source){cimg.onload=()=>{cimg.hidden=false};cimg.onerror=()=>{cimg.hidden=true};cimg.alt=p.name;cimg.src=j.thumbnail.source}}catch(e){}}
+function selectHood(f){camOff();const p=f.properties,ll=f.geometry.coordinates,ci=+p.hc;sel={key:'hood|'+p.name+'|'+ll[0]+'|'+ll[1],ll,cat:-1,name:p.name};
  const chip=document.getElementById('chip');chip.style.setProperty('--c',p.col);chip.replaceChildren(ci>=0?HC[ci][0]:'Area');
  document.getElementById('csub').textContent='Crowd opinion from Hoodmaps';document.getElementById('cn').textContent=p.name;
  const d=document.getElementById('cd');d.textContent=p.tag?`“${p.tag}” `:'';const a=document.createElement('a');a.href='https://hoodmaps.com';a.target='_blank';a.rel='noopener';a.textContent='Hoodmaps';d.append(a);
