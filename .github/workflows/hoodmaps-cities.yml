@@ -1,0 +1,29 @@
+name: Hoodmaps city list
+on:
+  schedule:
+    - cron: '41 9 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/hoodmaps-cities.yml]
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch city list from the Hoodmaps MCP server
+        run: |
+          curl -sSf --retry 3 https://hoodmaps.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_cities","arguments":{"query":""}}}' -o /tmp/raw.txt
+          if head -c1 /tmp/raw.txt | grep -q '{'; then cp /tmp/raw.txt /tmp/rpc.json; else grep '^data:' /tmp/raw.txt | sed 's/^data: *//' | tail -1 > /tmp/rpc.json; fi
+          jq -c '{source:"https://hoodmaps.com/mcp list_cities",updated:(now|todate),cities:[.result.structuredContent.cities[]|[.slug,.city,.country]]}' /tmp/rpc.json > /tmp/out.json
+          test "$(jq '.cities|length' /tmp/out.json)" -gt 50
+          if [ -f gtamap/hoodmaps-cities.json ] && [ "$(jq -c .cities gtamap/hoodmaps-cities.json)" = "$(jq -c .cities /tmp/out.json)" ]; then echo "no change"; exit 0; fi
+          mv /tmp/out.json gtamap/hoodmaps-cities.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add gtamap/hoodmaps-cities.json
+          git commit -m "Refresh Hoodmaps city list"
+          git pull --rebase -q && git push

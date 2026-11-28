@@ -361,7 +361,7 @@ function refresh(){if(!map.getLayer('poi-dots'))return;const vis=map.queryRender
 async function reverse(){const c=map.getCenter();try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${c.lat}&lon=${c.lng}&lang=en`);const j=await r.json(),p=(j.features[0]||{}).properties||{};
  const a=p.district||p.locality||p.suburb||p.name||p.city||'Open water',z=p.city||p.county||p.state||'';hoodZ=z;wh.innerHTML='';const b=document.createElement('b');b.textContent=a;const s=document.createElement('span');s.textContent=z+(hoodMsg?' · '+hoodMsg:'');wh.append(b,s);if(map.getZoom()>=10)loadHoods(p.city||p.county||'')}catch(e){}}
 map.on('idle',()=>{if(Date.now()-lastRev>400){lastRev=Date.now();refresh()}});
-/* ---------- Hoodmaps: crowd vibes per city from hoodmaps.com/api/{city} (60 req/min per IP, no key). Areas arrive as areas[{name,category,at:[lat,lng],tag}] ---------- */
+/* ---------- Hoodmaps: crowd vibes per city from hoodmaps.com/api/{city} (60 req/min per IP, no key). City list in hoodmaps-cities.json, refreshed daily by .github/workflows/hoodmaps-cities.yml. Areas arrive as areas[{name,category,at:[lat,lng],tag}] ---------- */
 const HC=[['Hipsters','#ff7ac2',/hip/],['Tourists','#ffb347',/tour/],['Rich','#6fe3a0',/rich|wealth/],['Normies','#c9cfdc',/norm/],['Suits','#6fb7ff',/suit|business|office/],['Uni','#ffe066',/uni|student|college/],['Sketchy','#ff5f57',/crime|sketch/]];
 const hoodCat=v=>{const t=String(v||'').toLowerCase();const i=HC.findIndex(h=>h[2].test(t));return i<0?-1:i};
 const HOOD=new Map();let hoodSlug='',hoodN=0;
@@ -394,39 +394,17 @@ async function hoodFetch(slug,ref){if(HOOD.has(slug))return HOOD.get(slug);let v
  if(v===undefined){let r;try{r=await fetch(`https://hoodmaps.com/api/${encodeURIComponent(slug)}`,{headers:{Accept:'application/json'}})}catch(e){HOOD.set(slug,'blocked');return'blocked'}
   if(r.status===429)return'busy';if(!r.ok&&r.status!==404)return'error';try{v=r.ok?hoodParse(await r.json(),ref):[]}catch(e){v=[]}hoodStore(slug,v)}
  HOOD.set(slug,v);return v}
-let mcpTools=null,mcpSid='',mcpId=0;
-async function mcp(method,params){const h={'Content-Type':'application/json',Accept:'application/json, text/event-stream'};if(mcpSid)h['Mcp-Session-Id']=mcpSid;
- const r=await fetch('https://hoodmaps.com/mcp',{method:'POST',headers:h,body:JSON.stringify({jsonrpc:'2.0',id:++mcpId,method,params:params||{}})});
- const sid=r.headers.get('Mcp-Session-Id');if(sid)mcpSid=sid;if(r.status===429)throw'busy';
- const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){for(const l of t.split('\n'))if(l.startsWith('data:'))try{const o=JSON.parse(l.slice(5));if(o.result||o.error)j=o}catch(e){}}
- if(!j||j.error)throw'error';return j.result}
-function mcpOut(res){const out=[];if(!res)return out;if(res.structuredContent)out.push(res.structuredContent);
- for(const c of res.content||[])if(c.type==='text')try{out.push(JSON.parse(c.text))}catch(e){out.push(c.text)}return out}
-function mcpArgs(tool,vals){const props=Object.keys((tool&&tool.inputSchema&&tool.inputSchema.properties)||{}),a={};
- for(const[re,v]of vals){const k=props.find(k=>re.test(k)&&!(k in a));if(k)a[k]=v}return a}
-async function mcpTool(name,vals){if(!mcpTools){try{mcpTools=(await mcp('tools/list')).tools}catch(e){await mcp('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'gtamap',version:'1'}});mcpTools=(await mcp('tools/list')).tools}}
- const t=(mcpTools||[]).find(t=>t.name===name);if(!t)throw'error';return mcpOut(await mcp('tools/call',{name,arguments:mcpArgs(t,vals)}))}
-function slugFrom(outs,city){const want=slugs(city)[0];let best='';
- (function walk(v){if(!v||typeof v!=='object')return;if(Array.isArray(v)){v.forEach(walk);return}
-  const sl=typeof v.slug==='string'?v.slug:'',nm=str(v,['name','city','title']);if(sl&&!best&&(slugs(nm)[0]===want||slugs(sl)[0]===want||sl.startsWith(want)))best=sl;for(const k in v)walk(v[k])})(outs);
- if(!best)for(const o of outs)if(typeof o==='string'){const m=o.match(new RegExp('\\b('+want.replace(/-/g,'[-_]?')+'[a-z0-9-]*)\\b','i'));if(m){best=m[1];break}}
- return best}
-async function hoodMcp(city,ref){const key='mcp:'+slugs(city)[0];if(HOOD.has(key))return HOOD.get(key);let v=hoodStored(key);if(v!==undefined)return v;
- try{const slug=slugFrom(await mcpTool('list_cities',[[/query|search|q|city|name/i,city]]),city);if(!slug){hoodStore(key,[]);return[]}
-  const fs=hoodParse(await mcpTool('get_city_vibes',[[/slug|city/i,slug]]),ref);hoodStore(key,fs);return fs}
- catch(e){const w=e==='busy'?'busy':e==='error'?'error':'blocked';if(w!=='busy')HOOD.set(key,w);return w}}
 const HR=8e4,near=(fs,ref)=>fs.some(f=>hav(ref,f.geometry.coordinates)<HR);
 const ckey=(n,c)=>slugs(String(n).replace(/\s+city$/i,''))[0]+'|'+String(c||'').toLowerCase();
-async function hoodCities(){if(HOOD.has('cities'))return HOOD.get('cities');let v=hoodStored('cities');
- if(v===undefined){try{v={};for(const o of await mcpTool('list_cities',[[/query|search|q|city|name/i,'']]))for(const c of (o&&o.cities)||[])if(c.slug)v[ckey(c.city,c.country)]=c.slug;
-  if(Object.keys(v).length)hoodStore('cities',v)}catch(e){v={}}}
+async function hoodCities(){if(HOOD.has('cities'))return HOOD.get('cities');const v={};
+ try{for(const c of (await (await fetch('hoodmaps-cities.json')).json()).cities||[])v[ckey(c[1],c[2])]=c[0]}catch(e){}
  HOOD.set('cities',v);return v}
 async function hoodNear(ref){const cell='near:'+ref.map(x=>x.toFixed(1)).join(',');if(HOOD.has(cell))return HOOD.get(cell);const cs=await hoodCities(),out=[];
  try{const j=await (await fetch(`https://photon.komoot.io/reverse?lat=${ref[1]}&lon=${ref[0]}&radius=60&limit=20&lang=en&osm_tag=place:city&osm_tag=place:town`)).json();
   for(const f of j.features||[]){const p=f.properties||{},sl=cs[ckey(p.name,p.country)];if(sl&&!out.some(o=>o[0]===sl))out.push([sl,p.name])}}catch(e){}
  const v=out.slice(0,3);HOOD.set(cell,v);return v}
-async function loadHoods(city){const ref=map.getCenter().toArray(),close=await hoodNear(ref);
- const cand=close.length?close.map(c=>c[0]):slugs(city),key=cand.join('+');if(!key||key===hoodSlug)return;const my=++hoodN;let why='',up=false;
+async function loadHoods(city){const ref=map.getCenter().toArray(),close=await hoodNear(ref),known=new Set(Object.values(await hoodCities()));
+ const cand=close.length?close.map(c=>c[0]):slugs(city).filter(s=>!known.size||known.has(s)),key=cand.join('+')||'none:'+slugs(city)[0];if(key===hoodSlug)return;const my=++hoodN;let why='',up=false;
  const miss=()=>{for(const s of cand)if(HOOD.get(s)==='blocked'){HOOD.set(s,[]);hoodStore(s,[])}};
  const show=(fs,from)=>{miss();hoodSlug=key;HOODF=fs;srcLater();map.getSource('hood')?.setData({type:'FeatureCollection',features:fs});hoodSay(`Hoodmaps ${fs.length} area${fs.length===1?'':'s'}`+(from?` from ${from}`:''))};
  if(close.length){const all=[],from=[],seen=new Set();
@@ -434,7 +412,7 @@ async function loadHoods(city){const ref=map.getCenter().toArray(),close=await h
    if(fs.length&&near(fs,ref))from.push(c[1]);else continue;for(const f of fs){const k=f.properties.name+'|'+f.geometry.coordinates;if(!seen.has(k)){seen.add(k);all.push(f)}}}
   if(all.length){show(all,from.join(', '));return}}
  else{for(const s of cand){const fs=await hoodFetch(s,ref);if(my!==hoodN)return;if(Array.isArray(fs)){up=true;if(fs.length&&near(fs,ref)){show(fs,'');return}}else why=fs}
-  const fs=await hoodMcp(city,ref);if(my!==hoodN)return;if(Array.isArray(fs)){if(fs.length&&near(fs,ref)){show(fs,'');return}up=true}else why=why||fs}
+}
  if(up){miss();if(why==='blocked')why=''}
  HOODF=[];srcLater();map.getSource('hood')?.setData(empty());hoodSlug=why==='busy'?'':key;
  hoodSay(why==='blocked'?'Hoodmaps unreachable from this page':why==='busy'?'Hoodmaps busy, try in a minute':why==='error'?'Hoodmaps error':'No Hoodmaps city nearby')}
