@@ -108,6 +108,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .un i{width:16px;height:16px;box-shadow:inset 0 0 0 2px #56607d}
 .un[aria-pressed=true]{color:var(--ink)}
 .un[aria-pressed=true] i{background:var(--c);box-shadow:none}
+#msub{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:10px 12px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+#msub .sr{display:flex;align-items:center;gap:8px;min-width:0}
+#msub input{flex:none;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}
+#msub input::-webkit-color-swatch-wrapper{padding:0}
+#msub input::-webkit-color-swatch{border:0}
+#msub input::-moz-color-swatch{border:0}
+#msub button{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;min-height:32px;text-align:left;font:500 13px/1.2 var(--t);color:var(--ink)}
+#msub button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#msub button em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
+#msub button[aria-pressed=false]{color:#56607d;text-decoration:line-through}
+#msub .sr:has(button[aria-pressed=false]) input{opacity:.35}
 #ml{list-style:none;margin:0;padding:4px 0;overflow-y:auto;flex:1;overscroll-behavior:contain}
 #ml.off{opacity:.45}
 #ml .grp{padding:16px 16px 6px;font:17px/1 var(--d);color:var(--mute)}
@@ -160,6 +171,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
    <div class="seg" role="group" aria-label="Show or hide on map"><button id="mshow" aria-pressed="true">Show</button><button id="mhide" aria-pressed="false">Hide</button></div>
    <button class="un" id="un" aria-pressed="false"><i></i>Include places with no name</button>
   </div>
+  <div id="msub" hidden></div>
   <ul id="ml"></ul>
  </section>
  <div class="status" id="status"></div>
@@ -298,32 +310,39 @@ map.on('click',e=>{const ch=map.getLayer('cam-icons')?map.queryRenderedFeatures(
 /* ---------- other sources, listed in the rail below the OpenStreetMap types ---------- */
 let CAMF=[],HOODF=[];
 const SRC=[
- {n:'Landmarks',by:'Wikipedia',pre:'wiki',c:'#f3e7c4',g:'M10.5 2h3l1.8 16h-6.6zM6 19h12v3H6z',layers:['wiki-dots','wiki-icons'],items:()=>[...WF.values()],key:f=>'wiki|'+f.properties.id,pick:f=>selectWiki(f)},
+ {n:'Landmarks',by:'Wikipedia',pre:'wiki',c:'#f3e7c4',g:'M10.5 2h3l1.8 16h-6.6zM6 19h12v3H6z',layers:['wiki-dots','wiki-icons'],items:()=>[...WF.values()].filter(f=>WON[f.properties.sc]),look:f=>({g:WSC[f.properties.sc][2],c:WCOL[f.properties.sc]}),key:f=>'wiki|'+f.properties.id,pick:f=>selectWiki(f)},
  {n:'Traffic cameras',by:'NYC DOT',pre:'cam',c:'#7ff0d0',g:'M2 7h13v10H2zM16 10.5 22 7v10l-6-3.5z',layers:['cams','cam-icons'],items:()=>CAMF,key:f=>'cam|'+f.properties.id,pick:f=>selectCam(f)},
  {n:'Neighbourhood vibes',by:'Hoodmaps',pre:'hood',c:'#ff7ac2',g:'M2 3h20v13H11l-6 5v-5H2z',layers:['hood-wash','hood-names'],items:()=>HOODF,key:f=>'hood|'+f.properties.name+'|'+f.geometry.coordinates[0]+'|'+f.geometry.coordinates[1],pick:f=>selectHood(f)}];
 const NC=CATS.length,SON=SRC.map(()=>true),isSrc=i=>i>=NC,srcOf=i=>SRC[i-NC];
-function srcCounts(){const b=map.getBounds();SRC.forEach((C,j)=>{const e=document.getElementById('n'+(NC+j));if(e)e.textContent=C.items().filter(f=>b.contains(f.geometry.coordinates)).length.toLocaleString()});if(openCat>=NC)fillMenu()}
+function srcCounts(){const b=map.getBounds();if(!msub.hidden)wkGrid();SRC.forEach((C,j)=>{const e=document.getElementById('n'+(NC+j));if(e)e.textContent=C.items().filter(f=>b.contains(f.geometry.coordinates)).length.toLocaleString()});if(openCat>=NC)fillMenu()}
 let srcT=0;const srcLater=()=>{clearTimeout(srcT);srcT=setTimeout(srcCounts,300)};map.on('moveend',srcLater);
 
 /* ---------- rail & list drawer ---------- */
-const rail=document.getElementById('rail'),menu=document.getElementById('menu'),ml=document.getElementById('ml'),mshow=document.getElementById('mshow'),mhide=document.getElementById('mhide'),narrow=matchMedia('(max-width:600px)');
+const msub=document.getElementById('msub'),rail=document.getElementById('rail'),menu=document.getElementById('menu'),ml=document.getElementById('ml'),mshow=document.getElementById('mshow'),mhide=document.getElementById('mhide'),narrow=matchMedia('(max-width:600px)');
 let openCat=-1,rowOf=new Map();
 rail.innerHTML=CATS.map((C,i)=>`<button class="cat" aria-pressed="true" aria-expanded="false" aria-controls="menu" data-i="${i}" style="--c:${C.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg><span class="lbl">${C.n}<em id="n${i}"></em></span></button>`).join('')+'<div class="gap"></div>'+SRC.map((C,j)=>`<button class="cat" aria-pressed="true" aria-expanded="false" aria-controls="menu" data-i="${NC+j}" style="--c:${C.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg><span class="lbl">${C.n}<small>${C.by}</small><em id="n${NC+j}"></em></span></button>`).join('');
 function applyFilter(){if(!map.getLayer('poi-dots'))return;map.setFilter('poi-dots',onFilter());map.setFilter('poi-icons',onFilter())}
 function setOn(i,v){if(isSrc(i)){const j=i-NC;SON[j]=v;srcOf(i).layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none'));rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(!v&&sel&&String(sel.key).startsWith(srcOf(i).pre+'|'))closeCard();return}ON[i]=v;rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(sel&&sel.cat>=0&&!ON[sel.cat])closeCard();applyFilter()}
 function loaded(){const out=[];for(const list of TC.values())for(const f of list)out.push(toF(f));return out}
 function fillMenu(){if(openCat<0)return;const i=openCat,src=isSrc(i),C=src?srcOf(i):CATS[i],h=here(),b=map.getBounds();
- const items=(src?C.items().map(f=>({f,name:f.properties.name,ll:f.geometry.coordinates,key:C.key(f)})):loaded().filter(o=>o.cat===i&&(UNNAMED||o.named))).filter(o=>b.contains(o.ll)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]);
+ const items=(src?C.items().map(f=>({f,name:f.properties.name,ll:f.geometry.coordinates,key:C.key(f),...(C.look?C.look(f):{})})):loaded().filter(o=>o.cat===i&&(UNNAMED||o.named))).filter(o=>b.contains(o.ll)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]);
  document.getElementById('mc').textContent=`${items.length.toLocaleString()} in view, nearest first`;
  const bands=[['Within 5 min walk',0,400],['5 to 15 min',400,1200],['15 to 30 min',1200,2400],['Farther',2400,Infinity]];
  const f=document.createDocumentFragment();rowOf=new Map();
  bands.forEach(([t,a,z])=>{const list=items.filter(x=>x[1]>=a&&x[1]<z);if(!list.length)return;const hd=document.createElement('li');hd.className='grp';hd.textContent=t;const c=document.createElement('em');c.textContent=list.length;hd.append(c);f.append(hd);
-  list.forEach(([o,d])=>{const li=document.createElement('li'),bt=document.createElement('button'),ic=document.createElement('i'),n=document.createElement('b'),e=document.createElement('em');bt.type='button';ic.innerHTML=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg>`;n.textContent=o.name;e.textContent=miles(d);bt.append(ic,n,e);rowOf.set(o.key,bt);
+  list.forEach(([o,d])=>{const li=document.createElement('li'),bt=document.createElement('button'),ic=document.createElement('i'),n=document.createElement('b'),e=document.createElement('em');bt.type='button';ic.innerHTML=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${o.g||C.g}"/></svg>`;if(o.c)ic.style.background=o.c;n.textContent=o.name;e.textContent=miles(d);bt.append(ic,n,e);rowOf.set(o.key,bt);
    bt.onclick=()=>{if(src){if(!SON[i-NC])setOn(i,true);C.pick(o.f)}else{if(!ON[i])setOn(i,true);select(o)}map.easeTo({center:o.ll,zoom:Math.max(map.getZoom(),17)});if(narrow.matches)closeMenu()};li.append(bt);f.append(li)})});
  if(!items.length){const li=document.createElement('li');li.className='grp';li.textContent='Nothing here yet. Zoom in or pan.';f.append(li)}
  ml.replaceChildren(f);markRow()}
+function wkGrid(){const b=map.getBounds(),n=WSC.map(()=>0);for(const f of WF.values())if(b.contains(f.geometry.coordinates))n[f.properties.sc]++;
+ if(!msub.childElementCount)msub.append(...WSC.map((c,i)=>{const r=document.createElement('div'),inp=document.createElement('input'),bt=document.createElement('button');r.className='sr';
+  inp.type='color';inp.value=WCOL[i];inp.setAttribute('aria-label','Colour for '+c[0]);inp.oninput=()=>wkTint(i,inp.value);
+  bt.type='button';bt.setAttribute('aria-pressed',WON[i]);const t=document.createElement('span');t.textContent=c[0];bt.append(t,document.createElement('em'));
+  bt.onclick=()=>{WON[i]=!WON[i];bt.setAttribute('aria-pressed',WON[i]);wkSave();wkStyle();if(sel&&String(sel.key).startsWith('wiki|')&&!WON[WF.get(+sel.key.slice(5))?.properties.sc])closeCard();srcLater();fillMenu()};
+  r.append(inp,bt);return r}));
+ [...msub.children].forEach((r,i)=>{r.querySelector('em').textContent=n[i].toLocaleString()})}
 function markRow(){rowOf.forEach((b,k)=>b.classList.toggle('on',!!sel&&sel.key===k))}
-function openMenu(i){openCat=i;const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
+function openMenu(i){openCat=i;msub.hidden=!(isSrc(i)&&srcOf(i).pre==='wiki');if(!msub.hidden)wkGrid();const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
  mshow.setAttribute('aria-pressed',on);mhide.setAttribute('aria-pressed',!on);ml.classList.toggle('off',!on);fillMenu();ml.scrollTop=0;
  rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded',+b.dataset.i===i));menu.hidden=false;if(narrow.matches&&!card.hidden)closeCard()}
 function closeMenu(){openCat=-1;menu.hidden=true;rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded','false'))}
@@ -439,6 +458,33 @@ function selectCam(f){camOff();const p=f.properties,ll=f.geometry.coordinates;se
  const off=document.createElement('span');d.append(off);cimg.onload=()=>{cimg.hidden=false;off.textContent=''};cimg.onerror=()=>{cimg.hidden=true;off.textContent=' · no image right now'};cimg.alt='Live view: '+p.name;load();camT=setInterval(()=>{if(!document.hidden)load()},2000);
  const m=hav(here(),ll);document.getElementById('cm').textContent=miles(m);document.getElementById('cw').textContent=`about ${Math.max(1,Math.round(m*1.3/80))} min walk`;
  map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow()}
+/* ---------- Wikipedia subcategories, matched on each article's short description ---------- */
+const WSC=[
+ ['Art & monuments','#ffb4a2','M10.5 2h3l1.8 16h-6.6zM6 19h12v3H6z',/statue|sculpt|monument|memorial|mural|mosaic|artwork|fountain|obelisk|installation|\bbust\b|effigy|bandstand|paifang|landmark|christmas tree/],
+ ['Food & nightlife','#ffcf5c',null,/restaurant|\bbars?\b|\bpub\b|tavern|caf[eé]|nightclub|jazz club|bakery|diner|brewer|\bdeli\b|steakhouse|pizzeria|market/],
+ ['Theatre & music','#ff7aa8','M3 4h18v6a9 9 0 0 1-18 0zM7.5 8v2h3V8zm6 0v2h3V8zM8 13a4.5 4.5 0 0 0 8 0z',/theat|opera|music venue|concert|cinema|movie|playhouse|auditorium|\bvenue|comedy club|ballet/],
+ ['Museums & libraries','#c8a2ff',null,/museum|galler|librar|archive|exhibit/],
+ ['Hotels','#ff9f6e',null,/hotel|\binn\b|motel|hostel/],
+ ['Worship','#e6d3a3','M11 2h2v3h3v2h-3v3l6 4v8h-5v-5h-4v5H5v-8l6-4V7H8V5h3z',/church|cathedral|chapel|mosque|synagog|temple|shrine|basilica|parish|congregation|abbey|diocese/],
+ ['Schools','#9fd0ff','M12 3 1 9l11 6 9-4.9V16h2V9zM5 13.2V17l7 4 7-4v-3.8L12 17z',/universit|college|school|academy|institute|seminary/],
+ ['Government','#a8b4d8','M12 2 2 7v2h20V7zM4 10h3v8H4zm6.5 0h3v8h-3zM17 10h3v8h-3zM2 19h20v3H2z',/court|government|capitol|city hall|consulate|embassy|diplomatic|legislat|house of rep|senate|council|police|fire station|armory|post office|prison|jail|governing body/],
+ ['Organisations & media','#b9e66b','M3 8h18v13H3zM6 11v7h8v-7zM16 11h2v2h-2zM7.6 2 12 6.4 16.4 2l1.1 1.1L13.4 7h-2.8L6.5 3.1z',/television|\btv\b|radio|newspaper|magazine|studio|record label|publish|company|corporation|brand|chain|organi[sz]ation|association|society|club|foundation|exchange|\bbank\b|non-profit|nonprofit|charity|think tank|\bfirm\b|\bfund\b|movement|\bbody\b|retailer/],
+ ['Transit','#59d8ff',null,/station|airport|terminal|\bbus\b|railway|railroad|subway|metro|ferry|transit|heliport|\bline\b|depot/],
+ ['Streets & bridges','#d0d6e4','M11 2h2v3h7l2 3-2 3h-7v11h-2V11H4L2 8l2-3h7z',/street|avenue|\broad\b|boulevard|bridge|tunnel|highway|expressway|parkway|\bpath|trail|square|plaza|alley|lane|intersection|thoroughfare|\bpier|wharf|public space/],
+ ['Parks & outdoors','#7fe08a',null,/park|garden|lake|river|island|beach|reservoir|mountain|\bhill|creek|pond|forest|cemetery|burial|graveyard|zoo|\bbay\b|harbo|peninsula|racetrack|recreation/],
+ ['Neighbourhoods','#ff8bd1','M2 11 8 6l6 5v10H2zM15 21v-9.5l3.5-2.8 3.5 2.8V21z',/neighbo|district|\barea\b|village|\btown|\bcity\b|county|borough|community|quarter|hamlet|suburb|region|census|settlement/],
+ ['Buildings','#f3e7c4','M7 2h10v20H7zM9.5 5v2H11V5zm3.5 0v2h1.5V5zM9.5 9v2H11V9zm3.5 0v2h1.5V9zM9.5 13v2H11v-2zm3.5 0v2h1.5v-2z',/skyscraper|building|tower|office|house|apartment|condominium|residen|\bhall\b|mansion|headquarters|complex|development|store|\bmall\b|shop|hospital|arena|stadium|center|centre|structure|block|estate|home|orphanage|toilet/],
+ ['History & events','#ffd9a0','M5 2h14v2h-1v3l-4 5 4 5v3h1v2H5v-2h1v-3l4-5-4-5V4H5z',/\b1\d{3}\b|\b20\d\d\b|histor|former|demolished|defunct|\bfire\b|siege|battle|massacre|riot|shooting|attack|event|protest|bomb|explosion|uprising|disaster|crash|murder|incident|festival|parade/],
+ ['Other','#9aa6c4','M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',null]];
+{const G={1:'Food & drink',3:'Sights & culture',4:'Places to stay',9:'Transit',11:'Parks & sport'};for(const k in G)WSC[k][2]=CATS.find(C=>C.n===G[k]).g}
+const WOTH=WSC.length-1,wsc=d=>{const t=String(d||'').toLowerCase();if(!t)return WOTH;const i=WSC.findIndex(c=>c[3]&&c[3].test(t));return i<0?WOTH:i};
+let WCOL=WSC.map(c=>c[1]),WON=WSC.map(()=>true);
+try{const o=JSON.parse(localStorage.getItem('gtamap:wsc'));if(o&&o.col&&o.col.length===WSC.length){WCOL=o.col;WON=o.on}}catch(e){}
+const wkSave=()=>{try{localStorage.setItem('gtamap:wsc',JSON.stringify({col:WCOL,on:WON}))}catch(e){}};
+const wkFilt=()=>['in',['get','sc'],['literal',WON.flatMap((v,i)=>v?[i]:[])]],wkCol=()=>['match',['get','sc'],...WCOL.flatMap((c,i)=>i<WOTH?[i,c]:[]),WCOL[WOTH]];
+function wkStyle(){if(!map.getLayer('wiki-dots'))return;map.setFilter('wiki-dots',wkFilt());map.setFilter('wiki-icons',wkFilt());map.setPaintProperty('wiki-dots','circle-color',wkCol())}
+function wkTint(i,c){WCOL[i]=c;wkSave();if(map.hasImage('wk-'+i))map.updateImage('wk-'+i,badge(c,WSC[i][2]));wkStyle();srcLater()}
+
 /* ---------- Wikipedia: every English article with coordinates near the view, from the geosearch API ---------- */
 const WC=.02,WK=new Set(),WF=new Map(),WUA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};let wkQ=[],wkRun=0,wkHold=0,wkT=0;
 function wkCells(){if(map.getZoom()<12)return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
@@ -447,21 +493,21 @@ function wkCells(){if(map.getZoom()<12)return[];const b=map.getBounds(),c=map.ge
 function wkDraw(){if(wkT)return;wkT=setTimeout(()=>{wkT=0;map.getSource('wiki')?.setData({type:'FeatureCollection',features:[...WF.values()]});srcLater()},400)}
 async function wkCell(x,y,s,d){const k=x.toFixed(4)+','+y.toFixed(4)+','+s;if(WK.has(k))return;WK.add(k);
  const c=[x+s/2,y+s/2],r=Math.min(1e4,Math.ceil(hav(c,[x,y]))+20);
- try{const r2=await fetch(`https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${c[1]}|${c[0]}&gsradius=${r}&gslimit=500&format=json&origin=*`,{headers:WUA});
-  if(!r2.ok)throw 0;const g=((await r2.json()).query||{}).geosearch||[];
-  for(const p of g)if(p.lon>=x&&p.lon<x+s&&p.lat>=y&&p.lat<y+s&&!WF.has(p.pageid))WF.set(p.pageid,{type:'Feature',geometry:{type:'Point',coordinates:[p.lon,p.lat]},properties:{id:p.pageid,name:p.title}});
+ try{const r2=await fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${c[1]}|${c[0]}&ggsradius=${r}&ggslimit=500&prop=coordinates|description&colimit=max&coprimary=primary&format=json&formatversion=2&origin=*`,{headers:WUA});
+  if(!r2.ok)throw 0;const g=((await r2.json()).query||{}).pages||[];
+  for(const p of g){const q=p.coordinates&&p.coordinates[0];if(q&&q.lon>=x&&q.lon<x+s&&q.lat>=y&&q.lat<y+s&&!WF.has(p.pageid))WF.set(p.pageid,{type:'Feature',geometry:{type:'Point',coordinates:[q.lon,q.lat]},properties:{id:p.pageid,name:p.title,desc:p.description||'',sc:wsc(p.description)}})}
   if(g.length>=500&&d<2){const h=s/2;wkQ.unshift([x,y,h,d+1],[x+h,y,h,d+1],[x,y+h,h,d+1],[x+h,y+h,h,d+1])}wkDraw()}
  catch(e){WK.delete(k);wkHold=Date.now()+3e4}}
 function wkPump(){while(wkRun<2&&wkQ.length&&Date.now()>wkHold){const t=wkQ.shift();wkRun++;wkCell(...t).finally(()=>{wkRun--;wkPump()})}}
-map.on('load',()=>{map.addSource('wiki',{type:'geojson',data:empty()});
- map.addLayer({id:'wiki-dots',type:'circle',source:'wiki',minzoom:12,maxzoom:15.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,1.8,15,3.5,18,5.5],'circle-color':'#f3e7c4','circle-stroke-color':'#05080f','circle-stroke-width':1.2}});
- map.addLayer({id:'wiki-icons',type:'symbol',source:'wiki',minzoom:15.5,layout:{'icon-image':'src-0','icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],15.5,.8,18,1],'icon-allow-overlap':true,'text-field':['get','name'],'text-font':F.i,'text-size':11.5,'text-max-width':10,'text-anchor':'left','text-offset':[1.05,-1.1],'text-optional':true,'text-padding':4},paint:{'text-color':'#f3e7c4','text-halo-color':'#05080f','text-halo-width':1.6}});
+map.on('load',()=>{map.addSource('wiki',{type:'geojson',data:empty()});WSC.forEach((c,i)=>map.addImage('wk-'+i,badge(WCOL[i],c[2]),{pixelRatio:2}));
+ map.addLayer({id:'wiki-dots',type:'circle',source:'wiki',minzoom:12,maxzoom:15.5,filter:wkFilt(),paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,1.8,15,3.5,18,5.5],'circle-color':wkCol(),'circle-stroke-color':'#05080f','circle-stroke-width':1.2}});
+ map.addLayer({id:'wiki-icons',type:'symbol',source:'wiki',minzoom:15.5,filter:wkFilt(),layout:{'icon-image':['concat','wk-',['to-string',['get','sc']]],'icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],15.5,.8,18,1],'icon-allow-overlap':true,'text-field':['get','name'],'text-font':F.i,'text-size':11.5,'text-max-width':10,'text-anchor':'left','text-offset':[1.05,-1.1],'text-optional':true,'text-padding':4},paint:{'text-color':'#f3e7c4','text-halo-color':'#05080f','text-halo-width':1.6}});
  for(const l of['wiki-dots','wiki-icons']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}
  wkQ=wkCells();wkPump()});
 map.on('moveend',()=>{wkQ=[...wkQ.filter(t=>t[3]>0),...wkCells()];wkPump()});
 async function selectWiki(f){camOff();const p=f.properties,ll=f.geometry.coordinates,url='https://en.wikipedia.org/?curid='+p.id;sel={key:'wiki|'+p.id,ll,cat:-1,name:p.name};
- const chip=document.getElementById('chip');chip.style.setProperty('--c','#f3e7c4');chip.replaceChildren('Wikipedia');
- const sub=document.getElementById('csub');sub.textContent='';const h=document.getElementById('cn');h.replaceChildren();const t=document.createElement('a');t.href=url;t.target='_blank';t.rel='noopener';t.textContent=p.name;h.append(t);
+ const sc=+p.sc||0,chip=document.getElementById('chip');chip.style.setProperty('--c',WCOL[sc]);chip.replaceChildren(WSC[sc][0]);
+ const sub=document.getElementById('csub');sub.textContent=p.desc||'Wikipedia';const h=document.getElementById('cn');h.replaceChildren();const t=document.createElement('a');t.href=url;t.target='_blank';t.rel='noopener';t.textContent=p.name;h.append(t);
  const d=document.getElementById('cd');d.replaceChildren();const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Read on Wikipedia';d.append(a);
  const m=hav(here(),ll);document.getElementById('cm').textContent=miles(m);document.getElementById('cw').textContent=`about ${Math.max(1,Math.round(m*1.3/80))} min walk`;
  map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow();
