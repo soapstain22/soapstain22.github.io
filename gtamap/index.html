@@ -375,7 +375,7 @@ function hoodStored(k){try{const o=JSON.parse(localStorage.getItem('hm2:'+k));if
 let hoodZ='',hoodMsg='';
 function hoodSay(m){hoodMsg=m;const e=wh.querySelector('span');if(e)e.textContent=hoodZ+(m?' · '+m:'')}
 async function hoodFetch(slug,ref){if(HOOD.has(slug))return HOOD.get(slug);let v=hoodStored(slug);
- if(v===undefined){let r;try{r=await fetch(`https://hoodmaps.com/api/${encodeURIComponent(slug)}`,{headers:{Accept:'application/json'}})}catch(e){return'blocked'}
+ if(v===undefined){let r;try{r=await fetch(`https://hoodmaps.com/api/${encodeURIComponent(slug)}`,{headers:{Accept:'application/json'}})}catch(e){HOOD.set(slug,'blocked');return'blocked'}
   if(r.status===429)return'busy';if(!r.ok&&r.status!==404)return'error';try{v=r.ok?hoodParse(await r.json(),ref):[]}catch(e){v=[]}hoodStore(slug,v)}
  HOOD.set(slug,v);return v}
 let mcpTools=null,mcpSid='',mcpId=0;
@@ -395,18 +395,19 @@ function slugFrom(outs,city){const want=slugs(city)[0];let best='';
   const sl=typeof v.slug==='string'?v.slug:'',nm=str(v,['name','city','title']);if(sl&&!best&&(slugs(nm)[0]===want||slugs(sl)[0]===want||sl.startsWith(want)))best=sl;for(const k in v)walk(v[k])})(outs);
  if(!best)for(const o of outs)if(typeof o==='string'){const m=o.match(new RegExp('\\b('+want.replace(/-/g,'[-_]?')+'[a-z0-9-]*)\\b','i'));if(m){best=m[1];break}}
  return best}
-async function hoodMcp(city,ref){const key='mcp:'+slugs(city)[0];let v=hoodStored(key);if(v!==undefined)return v;
+async function hoodMcp(city,ref){const key='mcp:'+slugs(city)[0];if(HOOD.has(key))return HOOD.get(key);let v=hoodStored(key);if(v!==undefined)return v;
  try{const slug=slugFrom(await mcpTool('list_cities',[[/query|search|q|city|name/i,city]]),city);if(!slug){hoodStore(key,[]);return[]}
   const fs=hoodParse(await mcpTool('get_city_vibes',[[/slug|city/i,slug]]),ref);hoodStore(key,fs);return fs}
- catch(e){return e==='busy'?'busy':e==='error'?'error':'blocked'}}
+ catch(e){const w=e==='busy'?'busy':e==='error'?'error':'blocked';if(w!=='busy')HOOD.set(key,w);return w}}
 const near=(fs,ref)=>fs.some(f=>hav(ref,f.geometry.coordinates)<6e4);
 async function loadHoods(city,county){const ref=map.getCenter().toArray(),own=slugs(city),co=String(county||'').replace(/\s+(county|parish|borough|municipality|district)$/i,'');
  const alt=co&&slugs(co)[0]!==own[0]?[...new Set([...slugs(co),slugs(co)[0].split('-')[0]])].filter(s=>s&&!own.includes(s)):[];
  const cand=[...own,...alt];if(!cand.length||cand.includes(hoodSlug))return;const my=++hoodN;let why='',up=false;
- const show=(s,fs)=>{hoodSlug=s;map.getSource('hood')?.setData({type:'FeatureCollection',features:fs});hoodSay(`Hoodmaps ${fs.length} area${fs.length===1?'':'s'}`)};
+ const miss=()=>{for(const s of cand)if(HOOD.get(s)==='blocked'){HOOD.set(s,[]);hoodStore(s,[])}};
+ const show=(s,fs)=>{miss();hoodSlug=s;map.getSource('hood')?.setData({type:'FeatureCollection',features:fs});hoodSay(`Hoodmaps ${fs.length} area${fs.length===1?'':'s'}`)};
  for(const s of cand){const fs=await hoodFetch(s,ref);if(my!==hoodN)return;if(Array.isArray(fs)){up=true;if(fs.length&&near(fs,ref)){show(s,fs);return}}else why=fs}
  const fs=await hoodMcp(city,ref);if(my!==hoodN)return;if(Array.isArray(fs)){if(fs.length&&near(fs,ref)){show(own[0],fs);return}up=true}else why=why||fs;
- if(up&&why==='blocked')why='';
+ if(up){miss();if(why==='blocked')why=''}
  map.getSource('hood')?.setData(empty());hoodSlug='';
  hoodSay(why==='blocked'?'Hoodmaps unreachable from this page':why==='busy'?'Hoodmaps busy, try in a minute':why==='error'?'Hoodmaps error':`Hoodmaps has no map for ${city}`)}
 map.on('load',()=>{map.addSource('hood',{type:'geojson',data:empty()});
