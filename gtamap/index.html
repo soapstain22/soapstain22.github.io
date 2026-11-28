@@ -6,7 +6,7 @@
 <title>gtamap</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
 
@@ -18,7 +18,7 @@
    TYPE Anton (embedded) for signage and numbers + Inter for reading
    LAYOUT laptop: map full bleed, slab rail on the left edge, slab card right, controls stuck to the right edge; phone: search on top, chips along the bottom, card as a sheet */
 @font-face{font-family:Anton;src:url(anton.ttf) format("truetype");font-display:block}
-:root{color-scheme:dark;--ink:#f2f4f9;--mute:#8e97b2;--slab:#05080f;--coral:#ff5a3c;--d:"Anton","Arial Narrow",sans-serif;--t:Inter,system-ui,sans-serif}
+:root{color-scheme:dark;--ink:#f2f4f9;--mute:#8e97b2;--slab:#05080f;--coral:#ff5a3c;--d:"Anton","Arial Narrow",sans-serif;--t:"Barlow Semi Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;background:#14224a;color:var(--ink);font:15px/1.45 var(--t);overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -43,11 +43,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .clock{font:34px/.9 var(--d);font-variant-numeric:tabular-nums;white-space:nowrap}
 .clock small{font-size:18px;margin-left:4px;color:var(--mute)}
 .where{display:flex;flex-direction:column;gap:5px;line-height:1;white-space:nowrap;overflow:hidden}
-.where b{font:24px/.9 var(--d);text-transform:uppercase;letter-spacing:.03em;font-weight:400;overflow:hidden;text-overflow:ellipsis}
-.where span{font:600 12px/1 var(--t);color:var(--mute);text-transform:uppercase;letter-spacing:.12em}
+.where b{font:24px/.9 var(--d);text-transform:uppercase;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.where span{font:500 15px/1 var(--t);color:var(--mute)}
 .search{position:relative;margin-left:auto;width:min(360px,38vw)}
 .search svg{position:absolute;left:0;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:var(--mute);pointer-events:none}
-#q{width:100%;height:44px;padding:0 4px 0 28px;font:500 16px var(--t);color:var(--ink);background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.22);border-radius:0;outline:0}
+#q{width:100%;height:44px;padding:0 4px 0 28px;font:500 17px var(--t);color:var(--ink);background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.22);border-radius:0;outline:0}
 #q:focus{border-bottom-color:var(--coral)}
 #q::placeholder{color:#7d87a3}
 #q::-webkit-search-cancel-button{display:none}
@@ -63,7 +63,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .cat svg{width:22px;height:22px;fill:var(--c);transition:fill .15s,opacity .15s}
 .cat:hover{background:rgba(255,255,255,.06)}
 .cat[aria-pressed=false] svg{fill:#56607d}
-.cat .lbl{position:absolute;left:56px;top:0;height:48px;display:flex;align-items:center;gap:10px;white-space:nowrap;padding:0 16px;font:18px/1 var(--d);text-transform:uppercase;letter-spacing:.04em;background:var(--slab);opacity:0;pointer-events:none;transition:opacity .12s}
+.cat .lbl{position:absolute;left:56px;top:0;height:48px;display:flex;align-items:center;gap:10px;white-space:nowrap;padding:0 16px;font:18px/1 var(--d);text-transform:uppercase;background:var(--slab);opacity:0;pointer-events:none;transition:opacity .12s}
 .cat .lbl em{font:600 13px var(--t);font-style:normal;color:var(--mute);letter-spacing:0;font-variant-numeric:tabular-nums}
 .cat:hover .lbl,.cat:focus-visible .lbl{opacity:1}
 .ctrls{position:absolute;right:0;bottom:max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
@@ -77,15 +77,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .x{position:absolute;right:0;top:0;width:48px;height:48px;display:grid;place-items:center}
 .x svg{width:16px;height:16px;fill:var(--mute)}
 .x:hover{background:rgba(255,255,255,.06)}
-.kind{display:flex;align-items:center;gap:12px;padding-right:40px;font:600 12px var(--t);text-transform:uppercase;letter-spacing:.1em;color:var(--mute)}
+.kind{display:flex;align-items:center;gap:12px;padding-right:40px;font:500 15px var(--t);color:var(--mute)}
 .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 6px;background:var(--c);color:#0a0f1c}
 .chip svg{width:14px;height:14px;fill:currentColor}
-.card h2{margin:14px 0 8px;font:38px/.95 var(--d);font-weight:400;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+.card h2{margin:14px 0 8px;font:38px/.95 var(--d);font-weight:400;text-transform:uppercase;text-wrap:balance}
 .card p{margin:0 0 20px;color:#c3cadc;font-size:15px}
 .row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:16px;border-top:1px solid rgba(255,255,255,.09)}
 .dist b{display:block;font:34px/.9 var(--d);font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dist span{display:block;margin-top:6px;font-size:13px;color:var(--mute);white-space:nowrap}
-.go{height:48px;padding:0 22px;background:var(--coral);color:#13060a;font:19px/1 var(--d);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.go{height:48px;padding:0 22px;background:var(--coral);color:#13060a;font:20px/1 var(--d);text-transform:uppercase;white-space:nowrap}
 .go:hover{background:#ff7459}
 .go.on{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
 .cat[aria-expanded=true]{background:rgba(255,255,255,.1)}
@@ -95,10 +95,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .mh{position:relative;padding:14px 16px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
 .mt{display:flex;align-items:center;gap:12px;padding-right:40px}
 .mt svg{flex:none;width:28px;height:28px;fill:var(--c)}
-.mt b{display:block;font:26px/1 var(--d);font-weight:400;text-transform:uppercase;letter-spacing:.03em}
+.mt b{display:block;font:28px/1 var(--d);font-weight:400;text-transform:uppercase}
 .mt span{display:block;margin-top:4px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .seg{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
-.seg button{height:42px;font:17px/1 var(--d);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.seg button{height:42px;font:18px/1 var(--d);text-transform:uppercase;color:var(--mute)}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--c);color:#0a0f1c}
 .un{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:36px;font:500 14px var(--t);color:var(--mute)}
@@ -107,7 +107,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .un[aria-pressed=true] i{background:var(--c);box-shadow:none}
 #ml{list-style:none;margin:0;padding:4px 0;overflow-y:auto;flex:1;overscroll-behavior:contain}
 #ml.off{opacity:.45}
-#ml .grp{padding:16px 16px 6px;font:15px/1 var(--d);text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+#ml .grp{padding:16px 16px 6px;font:17px/1 var(--d);color:var(--mute)}
 #ml .grp em{font:600 12px var(--t);font-style:normal;letter-spacing:0;margin-left:8px;color:#5d6785}
 #ml button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 16px;text-align:left}
 #ml button:hover,#ml button:focus-visible{background:rgba(255,255,255,.06)}
@@ -229,13 +229,13 @@ const style={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{
  {id:'hwy',type:'line',source:'omt','source-layer':'transportation',filter:roadCls(['motorway','trunk']),layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#aeb5c8','line-width':zi(5,1,10,2.4,14,6.5,16,12,18,32)}},
  {id:'hwy-mid',type:'line',source:'omt','source-layer':'transportation',minzoom:15,filter:roadCls(['motorway','trunk']),paint:{'line-color':'#5a637d','line-width':1.2}},
  {id:'road-names',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:14,layout:{'symbol-placement':'line','text-field':['coalesce',['get','name:latin'],['get','name']],'text-font':F.r,'text-size':zi(14,10,18,13),'text-letter-spacing':.04},paint:{'text-color':'#8e97b2','text-halo-color':'#0b1024','text-halo-width':1.6}},
- {id:'water-names',type:'symbol',source:'omt','source-layer':'water_name',filter:['==',['geometry-type'],'Point'],layout:{'text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':F.i,'text-size':13,'text-letter-spacing':.3,'text-max-width':8},paint:{'text-color':'#7d9be6','text-halo-color':'#14224a','text-halo-width':1}},
- {id:'water-names-line',type:'symbol',source:'omt','source-layer':'water_name',filter:['==',['geometry-type'],'LineString'],layout:{'symbol-placement':'line','text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':F.i,'text-size':13,'text-letter-spacing':.3},paint:{'text-color':'#7d9be6','text-halo-color':'#14224a','text-halo-width':1}},
+ {id:'water-names',type:'symbol',source:'omt','source-layer':'water_name',filter:['==',['geometry-type'],'Point'],layout:{'text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':F.i,'text-size':13,'text-letter-spacing':.04,'text-max-width':8},paint:{'text-color':'#7d9be6','text-halo-color':'#14224a','text-halo-width':1}},
+ {id:'water-names-line',type:'symbol',source:'omt','source-layer':'water_name',filter:['==',['geometry-type'],'LineString'],layout:{'symbol-placement':'line','text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':F.i,'text-size':13,'text-letter-spacing':.04},paint:{'text-color':'#7d9be6','text-halo-color':'#14224a','text-halo-width':1}},
  {id:'poi-dots',type:'circle',source:'allpoi',maxzoom:15.5,filter:onFilter(),paint:{'circle-color':colByCat,'circle-radius':['interpolate',['linear'],['zoom'],5,1,9,1.4,12,2,14,3,15.5,4],'circle-stroke-color':'#04060d','circle-stroke-width':['interpolate',['linear'],['zoom'],11,0,13,1.2]}},
  {id:'poi-icons',type:'symbol',source:'allpoi',minzoom:15.5,filter:onFilter(),layout:{'icon-image':imgByCat,'icon-anchor':'bottom','icon-allow-overlap':true,'icon-ignore-placement':true,'icon-size':['interpolate',['linear'],['zoom'],15.5,.85,18,1.1],
   'text-field':['get','name'],'text-font':F.b,'text-size':12.5,'text-anchor':'left','text-offset':[1.1,-1.15],'text-optional':true,'text-max-width':12,'symbol-sort-key':['coalesce',['get','rank'],99]},paint:{'text-color':'#f4f6fb','text-halo-color':'#05080f','text-halo-width':1.6}},
- {id:'places',type:'symbol',source:'omt','source-layer':'place',filter:['match',['get','class'],['suburb','neighbourhood','quarter','island','hamlet','village'],true,false],layout:{'text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':F.b,'text-size':zi(11,11,15,17),'text-letter-spacing':.14,'text-max-width':8},paint:{'text-color':'#e9edf7','text-opacity':['interpolate',['linear'],['zoom'],15,.9,17,.25],'text-halo-color':'#05080f','text-halo-width':1.8}},
- {id:'cities',type:'symbol',source:'omt','source-layer':'place',filter:['match',['get','class'],['city','town'],true,false],layout:{'text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':F.b,'text-size':zi(4,12,12,22),'text-letter-spacing':.1},paint:{'text-color':'#ffffff','text-halo-color':'#05080f','text-halo-width':2,'text-opacity':['interpolate',['linear'],['zoom'],12,1,14,0]}}
+ {id:'places',type:'symbol',source:'omt','source-layer':'place',filter:['match',['get','class'],['suburb','neighbourhood','quarter','island','hamlet','village'],true,false],layout:{'text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':F.b,'text-size':zi(11,11,15,17),'text-letter-spacing':.04,'text-max-width':8},paint:{'text-color':'#e9edf7','text-opacity':['interpolate',['linear'],['zoom'],15,.9,17,.25],'text-halo-color':'#05080f','text-halo-width':1.8}},
+ {id:'cities',type:'symbol',source:'omt','source-layer':'place',filter:['match',['get','class'],['city','town'],true,false],layout:{'text-field':['upcase',['coalesce',['get','name:latin'],['get','name']]],'text-font':F.b,'text-size':zi(4,12,12,22),'text-letter-spacing':.04},paint:{'text-color':'#ffffff','text-halo-color':'#05080f','text-halo-width':2,'text-opacity':['interpolate',['linear'],['zoom'],12,1,14,0]}}
  ]};
 
 /* ---------- map ---------- */
