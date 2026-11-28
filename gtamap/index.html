@@ -342,7 +342,7 @@ function wkGrid(){const b=map.getBounds(),n=WSC.map(()=>0);for(const f of WF.val
   r.append(inp,bt);return r}));
  [...msub.children].forEach((r,i)=>{r.querySelector('em').textContent=n[i].toLocaleString()})}
 function markRow(){rowOf.forEach((b,k)=>b.classList.toggle('on',!!sel&&sel.key===k))}
-function openMenu(i){openCat=i;msub.hidden=!(isSrc(i)&&srcOf(i).pre==='wiki');if(!msub.hidden)wkGrid();const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
+function openMenu(i){openCat=i;msub.hidden=!(isSrc(i)&&srcOf(i).pre==='wiki');unb.hidden=isSrc(i);if(!msub.hidden)wkGrid();const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
  mshow.setAttribute('aria-pressed',on);mhide.setAttribute('aria-pressed',!on);ml.classList.toggle('off',!on);fillMenu();ml.scrollTop=0;
  rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded',+b.dataset.i===i));menu.hidden=false;if(narrow.matches&&!card.hidden)closeCard()}
 function closeMenu(){openCat=-1;menu.hidden=true;rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded','false'))}
