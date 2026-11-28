@@ -345,7 +345,7 @@ function refresh(){if(!map.getLayer('poi-dots'))return;const vis=map.queryRender
 async function reverse(){const c=map.getCenter();try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${c.lat}&lon=${c.lng}&lang=en`);const j=await r.json(),p=(j.features[0]||{}).properties||{};
  const a=p.district||p.locality||p.suburb||p.name||p.city||'Open water',z=p.city||p.county||p.state||'';hoodZ=z;wh.innerHTML='';const b=document.createElement('b');b.textContent=a;const s=document.createElement('span');s.textContent=z+(hoodMsg?' · '+hoodMsg:'');wh.append(b,s);if(map.getZoom()>=10)loadHoods(p.city||p.county||'')}catch(e){}}
 map.on('idle',()=>{if(Date.now()-lastRev>400){lastRev=Date.now();refresh()}});
-/* ---------- Hoodmaps: crowd vibes per city from hoodmaps.com/api/{city} (60 req/min per IP, no key) ---------- */
+/* ---------- Hoodmaps: crowd vibes per city from hoodmaps.com/api/{city} (60 req/min per IP, no key). Areas arrive as areas[{name,category,at:[lat,lng],tag}] ---------- */
 const HC=[['Hipsters','#ff7ac2',/hip/],['Tourists','#ffb347',/tour/],['Rich','#6fe3a0',/rich|wealth/],['Normies','#c9cfdc',/norm/],['Suits','#6fb7ff',/suit|business|office/],['Uni','#ffe066',/uni|student|college/]];
 const hoodCat=v=>{const t=String(v||'').toLowerCase();const i=HC.findIndex(h=>h[2].test(t));return i<0?-1:i};
 const HOOD=new Map();let hoodSlug='',hoodN=0;
@@ -359,10 +359,14 @@ function hoodLL(o,ref){
  return null}
 const str=(o,ks)=>{for(const k of ks)if(typeof o[k]==='string'&&o[k].trim())return o[k].trim();return''};
 function hoodParse(j,ref){const out=[],seen=new Set();
+ const add=(ll,name,tag,cat)=>{if(!name){name=tag;tag=''}const ci=hoodCat(cat),k=name+ll[0].toFixed(4)+ll[1].toFixed(4);
+  if(!seen.has(k)){seen.add(k);out.push({type:'Feature',geometry:{type:'Point',coordinates:[+ll[0].toFixed(6),+ll[1].toFixed(6)]},properties:{name,tag,hc:ci,col:ci<0?'#9aa6c4':HC[ci][1]}})}};
+ if(j&&Array.isArray(j.areas)){for(const a of j.areas){if(!a||!Array.isArray(a.at))continue;const y=fin(a.at[0]),x=fin(a.at[1]);
+  if(y===null||x===null||Math.abs(y)>90||Math.abs(x)>180)continue;const name=str(a,['name']),tag=str(a,['tag']);if(name||tag)add([x,y],name,tag,str(a,['category']))}
+  return out}
  (function walk(v,d){if(!v||typeof v!=='object'||d>7)return;if(Array.isArray(v)){v.forEach(x=>walk(x,d+1));return}
   const ll=hoodLL(v,ref);let name=str(v,['name','area','area_name','title','hood','neighborhood','neighbourhood']),tag=str(v,['headline_tag','headlineTag','headline','top_tag','tag','label','text']);
-  if(ll&&(name||tag)){if(!name){name=tag;tag=''}const ci=hoodCat(str(v,['category','cat','vibe','type','kind'])),k=name+ll[0].toFixed(4)+ll[1].toFixed(4);
-   if(!seen.has(k)){seen.add(k);out.push({type:'Feature',geometry:{type:'Point',coordinates:[+ll[0].toFixed(6),+ll[1].toFixed(6)]},properties:{name,tag,hc:ci,col:ci<0?'#9aa6c4':HC[ci][1]}})}}
+  if(ll&&(name||tag))add(ll,name,tag,str(v,['category','cat','vibe','type','kind']));
   for(const k in v)if(v[k]&&typeof v[k]==='object')walk(v[k],d+1)})(j,0);
  return out}
 const slugs=c=>{const s=c.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return s?[...new Set([s,s.replace(/-/g,'')])]:[]};
