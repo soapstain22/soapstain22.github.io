@@ -304,7 +304,7 @@ go.onclick=async()=>{if(!sel)return;if(routed===sel.key){routed=null;map.getSour
 function closeCard(){camOff();card.hidden=true;sel=null;map.getSource('sel')?.setData(empty());markRow()}
 document.getElementById('x').onclick=closeCard;
 const toF=f=>{const p=f.properties,ll=f.geometry.coordinates;return{named:!!p.name,name:p.name||pretty(p.subclass||p.class),sub:p.subclass||p.class,cat:p.cat??catOf(p),ll,key:`${p.name}|${(+ll[0]).toFixed(5)}|${(+ll[1]).toFixed(5)}`}};
-map.on('click',e=>{const ch=map.getLayer('cam-icons')?map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['cams','cam-icons']}):[];if(ch.length){selectCam(ch[0]);return}const wkh=map.getLayer('wiki-dots')?map.queryRenderedFeatures([[e.point.x-9,e.point.y-9],[e.point.x+9,e.point.y+9]],{layers:['wiki-dots','wiki-icons']}):[];if(wkh.length){selectWiki(wkh[0]);return}const hits=map.queryRenderedFeatures([[e.point.x-12,e.point.y-14],[e.point.x+12,e.point.y+8]],{layers:['poi-icons','poi-dots']});if(hits.length){const f=toF(hits[0]);select(f);if(map.getZoom()<15.5)map.easeTo({center:f.ll,zoom:16.5})}else{const h=map.getLayer('hood-names')?map.queryRenderedFeatures([[e.point.x-16,e.point.y-16],[e.point.x+16,e.point.y+16]],{layers:['hood-names']}):[];h.length?selectHood(h[0]):closeCard()}});
+map.on('click',e=>{const ch=map.getLayer('cam-icons')?map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['cams','cam-icons']}):[];if(ch.length){selectCam(ch[0]);return}const wkh=map.getLayer('wiki-dots')?map.queryRenderedFeatures([[e.point.x-9,e.point.y-9],[e.point.x+9,e.point.y+9]],{layers:['wiki-dots','wiki-icons']}):[];if(wkh.length){selectWiki(wkh[0]);return}const box=[[e.point.x-9,e.point.y-9],[e.point.x+9,e.point.y+9]],rh=map.getLayer('rr-dots')?map.queryRenderedFeatures(box,{layers:['rr-dots','rr-icons']}):[];if(rh.length){selectRR(rh[0]);return}const nh=map.getLayer('nat-dots')?map.queryRenderedFeatures(box,{layers:['nat-dots','nat-icons']}):[];if(nh.length){selectNat(nh[0]);return}const hits=map.queryRenderedFeatures([[e.point.x-12,e.point.y-14],[e.point.x+12,e.point.y+8]],{layers:['poi-icons','poi-dots']});if(hits.length){const f=toF(hits[0]);select(f);if(map.getZoom()<15.5)map.easeTo({center:f.ll,zoom:16.5})}else{const h=map.getLayer('hood-names')?map.queryRenderedFeatures([[e.point.x-16,e.point.y-16],[e.point.x+16,e.point.y+16]],{layers:['hood-names']}):[];h.length?selectHood(h[0]):closeCard()}});
 ['poi-icons','poi-dots'].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')});
 
 /* ---------- other sources, listed in the rail below the OpenStreetMap types ---------- */
@@ -312,6 +312,8 @@ let CAMF=[],HOODF=[];
 const SRC=[
  {n:'Landmarks',by:'Wikipedia',pre:'wiki',c:'#f3e7c4',g:'M10.5 2h3l1.8 16h-6.6zM6 19h12v3H6z',layers:['wiki-dots','wiki-icons'],items:()=>[...WF.values()].filter(f=>WON[f.properties.sc]),look:f=>({g:WSC[f.properties.sc][2],c:WCOL[f.properties.sc]}),key:f=>'wiki|'+f.properties.id,pick:f=>selectWiki(f)},
  {n:'Traffic cameras',by:'NYC DOT',pre:'cam',c:'#7ff0d0',g:'M2 7h13v10H2zM16 10.5 22 7v10l-6-3.5z',layers:['cams','cam-icons'],items:()=>CAMF,key:f=>'cam|'+f.properties.id,pick:f=>selectCam(f)},
+ {n:'Wildlife',by:'iNaturalist',pre:'nat',c:'#7fe08a',g:'M12 21c-4.4 0-8-3.6-8-8 0-5 4-9.5 8-11 4 1.5 8 6 8 11 0 4.4-3.6 8-8 8zm-1-3h2v-6l2.5-2.5-1.4-1.4L12 10.2 9.9 8.1 8.5 9.5 11 12z',layers:['nat-dots','nat-icons'],items:()=>[...NF.values()],look:f=>({g:NG,c:NAT[f.properties.ti][2]}),key:f=>'nat|'+f.properties.id,pick:f=>selectNat(f)},
+ {n:'Restrooms',by:'Refuge Restrooms',pre:'rr',c:'#7fb8ff',g:'M8 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm8 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 7h6v7H9.5v8h-3v-8H5zm8 0h6l1.5 8H18v7h-4v-7h-2.5zM11.3 2h1.4v20h-1.4z',layers:['rr-dots','rr-icons'],items:()=>[...RF.values()],key:f=>'rr|'+f.properties.id,pick:f=>selectRR(f)},
  {n:'Neighbourhood vibes',by:'Hoodmaps',pre:'hood',c:'#ff7ac2',g:'M2 3h20v13H11l-6 5v-5H2z',layers:['hood-wash','hood-names'],items:()=>HOODF,key:f=>'hood|'+f.properties.name+'|'+f.geometry.coordinates[0]+'|'+f.geometry.coordinates[1],pick:f=>selectHood(f)}];
 const NC=CATS.length,SON=SRC.map(()=>true),isSrc=i=>i>=NC,srcOf=i=>SRC[i-NC];
 function srcCounts(){const b=map.getBounds();if(!msub.hidden)wkGrid();SRC.forEach((C,j)=>{const e=document.getElementById('n'+(NC+j));if(e)e.textContent=C.items().filter(f=>b.contains(f.geometry.coordinates)).length.toLocaleString()});if(openCat>=NC)fillMenu()}
@@ -513,6 +515,60 @@ async function selectWiki(f){camOff();const p=f.properties,ll=f.geometry.coordin
  map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow();
  try{const j=await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(p.name.replace(/ /g,'_')),{headers:WUA})).json();if(sel?.key!=='wiki|'+p.id)return;
   if(j.description)sub.textContent=j.description;if(j.thumbnail&&j.thumbnail.source){cimg.onload=()=>{cimg.hidden=false};cimg.onerror=()=>{cimg.hidden=true};cimg.alt=p.name;cimg.src=j.thumbnail.source}}catch(e){}}
+/* ---------- iNaturalist: recent observations with photos, newest 200 per 0.01 degree square (api.inaturalist.org v2) ---------- */
+const NAT=[['Plantae','Plants','#7fe08a'],['Aves','Birds','#59d8ff'],['Insecta','Insects','#ffcf5c'],['Fungi','Fungi','#ff9f6e'],['Mammalia','Mammals','#ffb4a2'],['Arachnida','Spiders','#c8a2ff'],['Reptilia','Reptiles','#b9e66b'],['Amphibia','Amphibians','#5ee0c0'],['Actinopterygii','Fish','#9fd0ff'],['Mollusca','Molluscs','#ff8bd1'],['Animalia','Other animals','#e6d3a3'],['Chromista','Kelp & algae','#d0d6e4'],['','Unknown','#9aa6c4']],NOTH=NAT.length-1;
+const natOf=t=>{const i=NAT.findIndex(n=>n[0]===t);return i<0?NOTH:i},NF=new Map(),NK=new Set(),NG='M12 21c-4.4 0-8-3.6-8-8 0-5 4-9.5 8-11 4 1.5 8 6 8 11 0 4.4-3.6 8-8 8zm-1-3h2v-6l2.5-2.5-1.4-1.4L12 10.2 9.9 8.1 8.5 9.5 11 12z';
+let natQ=[],natRun=0,natHold=0,natT=0;
+function natDraw(){if(natT)return;natT=setTimeout(()=>{natT=0;map.getSource('nat')?.setData({type:'FeatureCollection',features:[...NF.values()]});srcLater()},400)}
+function natCells(){if(map.getZoom()<14)return[];const b=map.getBounds(),c=map.getCenter().toArray(),S=.01,out=[];
+ for(let y=Math.floor(b.getSouth()/S);y<=Math.floor(b.getNorth()/S);y++)for(let x=Math.floor(b.getWest()/S);x<=Math.floor(b.getEast()/S);x++)out.push([x*S,y*S,S]);
+ const mid=q=>hav(c,[q[0]+q[2]/2,q[1]+q[2]/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,16)}
+async function natCell(x,y,S){const k=x.toFixed(3)+','+y.toFixed(3);if(NK.has(k))return;NK.add(k);
+ try{const r=await fetch(`https://api.inaturalist.org/v2/observations?swlat=${y}&swlng=${x}&nelat=${y+S}&nelng=${x+S}&per_page=200&photos=true&order_by=observed_on&fields=(id:!t,observed_on:!t,obscured:!t,geojson:!t,taxon:(name:!t,preferred_common_name:!t,iconic_taxon_name:!t),photos:(url:!t,attribution:!t,license_code:!t),user:(login:!t))`);
+  if(!r.ok)throw 0;for(const o of (await r.json()).results||[]){const g=o.geojson&&o.geojson.coordinates;if(!g||o.obscured||NF.has(o.id))continue;const t=o.taxon||{},ph=(o.photos||[]).find(p=>p.license_code)||null,ti=natOf(t.iconic_taxon_name||'');
+   NF.set(o.id,{type:'Feature',geometry:{type:'Point',coordinates:g},properties:{id:o.id,name:t.preferred_common_name?t.preferred_common_name.replace(/^./,c=>c.toUpperCase()):(t.name||'Unidentified'),sci:t.name||'',ti,day:o.observed_on||'',by:(o.user||{}).login||'',img:ph?ph.url.replace('/square.','/medium.'):'',credit:ph?ph.attribution:''}})}
+  natDraw()}catch(e){NK.delete(k);natHold=Date.now()+3e4}}
+function natPump(){if(natRun||!natQ.length||Date.now()<natHold)return;const t=natQ.shift();natRun=1;natCell(...t).finally(()=>setTimeout(()=>{natRun=0;natPump()},1000))}
+map.on('load',()=>{map.addSource('nat',{type:'geojson',data:empty()});NAT.forEach((n,i)=>map.addImage('nat-'+i,badge(n[2],NG),{pixelRatio:2}));
+ const col=['match',['get','ti'],...NAT.flatMap((n,i)=>i<NOTH?[i,n[2]]:[]),NAT[NOTH][2]];
+ map.addLayer({id:'nat-dots',type:'circle',source:'nat',minzoom:14,maxzoom:16,paint:{'circle-radius':['interpolate',['linear'],['zoom'],14,2.2,16,4],'circle-color':col,'circle-stroke-color':'#05080f','circle-stroke-width':1.2}});
+ map.addLayer({id:'nat-icons',type:'symbol',source:'nat',minzoom:16,layout:{'icon-image':['concat','nat-',['to-string',['get','ti']]],'icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],16,.75,18,.95],'icon-allow-overlap':true,'text-field':['get','name'],'text-font':F.i,'text-size':11,'text-anchor':'left','text-offset':[1,-1.05],'text-optional':true,'text-max-width':9},paint:{'text-color':col,'text-halo-color':'#05080f','text-halo-width':1.6}});
+ for(const l of['nat-dots','nat-icons']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}
+ natQ=natCells();natPump()});
+map.on('moveend',()=>{natQ=natCells();natPump()});
+function selectNat(f){camOff();const p=f.properties,ll=f.geometry.coordinates,ti=+p.ti||0,url='https://www.inaturalist.org/observations/'+p.id;sel={key:'nat|'+p.id,ll,cat:-1,name:p.name};
+ const chip=document.getElementById('chip');chip.style.setProperty('--c',NAT[ti][2]);chip.replaceChildren(NAT[ti][1]);
+ document.getElementById('csub').textContent=[p.sci!==p.name?p.sci:'',p.day?'seen '+p.day:''].filter(Boolean).join(' · ');document.getElementById('cn').textContent=p.name;
+ const d=document.getElementById('cd');d.replaceChildren();if(p.credit){d.append(p.credit+' · ')}const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent=p.by?`Observed by ${p.by} on iNaturalist`:'View on iNaturalist';d.append(a);
+ if(p.img){cimg.onload=()=>{cimg.hidden=false};cimg.onerror=()=>{cimg.hidden=true};cimg.alt=p.name;cimg.src=p.img}
+ const m=hav(here(),ll);document.getElementById('cm').textContent=miles(m);document.getElementById('cw').textContent=`about ${Math.max(1,Math.round(m*1.3/80))} min walk`;
+ map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow()}
+
+/* ---------- Refuge Restrooms: user-submitted gender-neutral and accessible restrooms, nearest 100 per 0.02 degree square ---------- */
+const RF=new Map(),RK=new Set();let rrQ=[],rrRun=0,rrHold=0;
+function rrCells(){if(map.getZoom()<12)return[];const b=map.getBounds(),c=map.getCenter().toArray(),S=.02,out=[];
+ for(let y=Math.floor(b.getSouth()/S);y<=Math.floor(b.getNorth()/S);y++)for(let x=Math.floor(b.getWest()/S);x<=Math.floor(b.getEast()/S);x++)out.push([x*S,y*S,S]);
+ const mid=q=>hav(c,[q[0]+q[2]/2,q[1]+q[2]/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,24)}
+async function rrCell(x,y,S){const k=x.toFixed(3)+','+y.toFixed(3);if(RK.has(k))return;RK.add(k);
+ try{const r=await fetch(`https://www.refugerestrooms.org/api/v1/restrooms/by_location?lat=${y+S/2}&lng=${x+S/2}&per_page=100`);if(!r.ok)throw 0;
+  for(const o of await r.json()){if(RF.has(o.id)||!isFinite(o.latitude)||!isFinite(o.longitude))continue;
+   RF.set(o.id,{type:'Feature',geometry:{type:'Point',coordinates:[+o.longitude,+o.latitude]},properties:{id:o.id,name:(o.name||'Restroom').trim(),street:[o.street,o.city].filter(Boolean).join(', '),acc:o.accessible?1:0,uni:o.unisex?1:0,baby:o.changing_table?1:0,dir:o.directions||'',note:o.comment||'',up:o.upvote||0,down:o.downvote||0}})}
+  map.getSource('rr')?.setData({type:'FeatureCollection',features:[...RF.values()]});srcLater()}catch(e){RK.delete(k);rrHold=Date.now()+3e4}}
+function rrPump(){while(rrRun<2&&rrQ.length&&Date.now()>rrHold){const t=rrQ.shift();rrRun++;rrCell(...t).finally(()=>{rrRun--;rrPump()})}}
+map.on('load',()=>{map.addSource('rr',{type:'geojson',data:empty()});
+ map.addLayer({id:'rr-dots',type:'circle',source:'rr',minzoom:12,maxzoom:15.5,paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,2.4,15,4.2],'circle-color':'#7fb8ff','circle-stroke-color':'#05080f','circle-stroke-width':1.4}});
+ map.addLayer({id:'rr-icons',type:'symbol',source:'rr',minzoom:15.5,layout:{'icon-image':'src-3','icon-anchor':'bottom','icon-size':['interpolate',['linear'],['zoom'],15.5,.8,18,1],'icon-allow-overlap':true}});
+ for(const l of['rr-dots','rr-icons']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}
+ rrQ=rrCells();rrPump()});
+map.on('moveend',()=>{rrQ=rrCells();rrPump()});
+function selectRR(f){camOff();const p=f.properties,ll=f.geometry.coordinates,url='https://www.refugerestrooms.org/restrooms/'+p.id;sel={key:'rr|'+p.id,ll,cat:-1,name:p.name};
+ const chip=document.getElementById('chip');chip.style.setProperty('--c','#7fb8ff');chip.replaceChildren('Restroom');
+ document.getElementById('csub').textContent=[+p.uni?'Gender neutral':'',+p.acc?'Accessible':'',+p.baby?'Changing table':''].filter(Boolean).join(' · ')||'Refuge Restrooms';document.getElementById('cn').textContent=p.name;
+ const d=document.getElementById('cd');d.replaceChildren();for(const t of[p.street,p.dir,p.note])if(t){const e=document.createElement('span');e.style.display='block';e.textContent=t;d.append(e)}
+ const v=document.createElement('span');v.style.display='block';v.textContent=`${p.up} up, ${p.down} down · `;const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='Refuge Restrooms';v.append(a);d.append(v);
+ const m=hav(here(),ll);document.getElementById('cm').textContent=miles(m);document.getElementById('cw').textContent=`about ${Math.max(1,Math.round(m*1.3/80))} min walk`;
+ map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow()}
+
 function selectHood(f){camOff();const p=f.properties,ll=f.geometry.coordinates,ci=+p.hc;sel={key:'hood|'+p.name+'|'+ll[0]+'|'+ll[1],ll,cat:-1,name:p.name};
  const chip=document.getElementById('chip');chip.style.setProperty('--c',p.col);chip.replaceChildren(ci>=0?HC[ci][0]:'Area');
  document.getElementById('csub').textContent='Crowd opinion from Hoodmaps';document.getElementById('cn').textContent=p.name;
