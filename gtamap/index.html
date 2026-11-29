@@ -21,6 +21,11 @@
 :root{color-scheme:dark;--ink:#f2f4f9;--mute:#8e97b2;--slab:#05080f;--coral:#ff5a3c;--d:"Anton","Arial Narrow",sans-serif;--t:"Barlow Semi Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.secret{position:fixed;top:0;right:0;z-index:60;width:26px;height:26px;padding:4px;opacity:0;transition:opacity .3s}
+.secret svg{width:100%;height:100%;fill:#ff5a3c}
+.secret:hover,.secret:focus-visible{opacity:.6}
+.crabgame{position:fixed;inset:0;z-index:9999;cursor:none;touch-action:none;background:#120a06}
+.crabgame canvas{display:block;width:100%;height:100%}
 html,body{height:100%;margin:0;background:#14224a;color:var(--ink);font:15px/1.45 var(--t);overflow:hidden;-webkit-font-smoothing:antialiased}
 #app{position:relative;height:100%;overflow:hidden}
 #map{position:absolute;inset:0;width:100%;height:100%;background:#0b1024}
@@ -166,7 +171,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 <body>
 <div id="app">
  <div id="map" aria-label="Live map"></div>
- <header class="top">
+ <button class="secret" id="crabbtn" type="button" aria-label="Crab smash"><svg viewBox="0 0 24 24"><path d="M7 4 4 7l2 2 3-3zm10 0-2 2 3 3 2-2zM6 11c0-1 3-3 6-3s6 2 6 3v3c0 2-3 4-6 4s-6-2-6-4zm-3 3 3 1-2 3zm18 0-3 1 2 3zM3 10l3 2-3 1zm18 0-3 2 3 1z"/></svg></button>
+<header class="top">
   <div class="clock" id="clock">6:35<small>pm</small></div>
   <div class="where"><div id="where"><b>Locating</b><span>Live map</span></div><button class="you" id="you" type="button">Finding you</button></div>
   <div class="search">
@@ -653,6 +659,7 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))res.
 document.getElementById('zin').onclick=()=>map.zoomIn();document.getElementById('zout').onclick=()=>map.zoomOut();
 document.getElementById('me').onclick=findMe;
 document.getElementById('tilt').onclick=()=>{const up=map.getPitch()<10;map.setLayoutProperty('bld-3d','visibility',up?'visible':'none');map.easeTo({pitch:up?55:0,bearing:up?map.getBearing():0,duration:600})};
+document.getElementById('crabbtn').onclick=()=>{if(window.crabGame)return crabGame();const sc=document.createElement('script');sc.src='crab.js';sc.onload=()=>crabGame();document.head.append(sc)};
 addEventListener('keydown',e=>{if(e.target===q)return;if(e.key==='Escape'){if(!menu.hidden)closeMenu();else closeCard()}});
 const clk=document.getElementById('clock');function tick(){const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');clk.replaceChildren(`${h%12||12}:${m}`);const s=document.createElement('small');s.textContent=h<12?'am':'pm';clk.append(s)}tick();setInterval(tick,15000);
 map.on('error',e=>{console.error(e.error);if(String(e.error&&e.error.message).match(/Failed to fetch|NetworkError/)&&!document.querySelector('.msg')){const m=document.createElement('div');m.className='msg slab';m.textContent='Map tiles could not load. Open this page from a regular web address so it can reach OpenStreetMap.';document.getElementById('app').append(m)}});
