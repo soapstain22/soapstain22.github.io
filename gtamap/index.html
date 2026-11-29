@@ -34,7 +34,8 @@ html,body{height:100%;margin:0;background:#14224a;color:var(--ink);font:15px/1.4
 @keyframes pulse{from{transform:scale(.5);opacity:.9}to{transform:scale(1.6);opacity:0}}
 .card a{color:#c9d0e2}
 .wp{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.wp img{position:absolute;left:0;top:0;width:1000px;height:1000px;transform-origin:0 0;image-rendering:pixelated;opacity:.55}
+.wp img{position:absolute;left:0;top:0;width:1000px;height:1000px;transform-origin:0 0;image-rendering:pixelated;opacity:0;transition:opacity .2s}
+.wp img.on{opacity:1}
 .card .addr{margin:-2px 0 10px;font:500 15px/1.35 var(--t);color:#e9edf7}
 .card .addr:empty{display:none}
 .card .cam{display:block;width:100%;aspect-ratio:22/15;object-fit:cover;background:#05080f;margin:4px 0 12px}
@@ -618,10 +619,10 @@ wpBox.className='wp';map.getCanvasContainer().append(wpBox);
 const wpLL=(x,y)=>{const n=Math.PI*(1-2*y/WPN);return[x/WPN*360-180,Math.atan(Math.sinh(n))*180/Math.PI]};
 function wpDraw(){const show=wpOn&&map.getZoom()>=9&&map.getPitch()<1;wpBox.hidden=!show;if(!show)return;
  const b=map.getBounds(),t=x=>Math.floor((x+180)/360*WPN),u=lat=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*WPN)};
- const x0=t(b.getWest()),x1=t(b.getEast()),y0=u(Math.min(85,b.getNorth())),y1=u(Math.max(-85,b.getSouth())),keep=new Set(),bust=Math.floor(Date.now()/12e4);
- if((x1-x0+1)*(y1-y0+1)>36){wpBox.hidden=true;return}
+ const x0=t(b.getWest())-1,x1=t(b.getEast())+1,y0=Math.max(0,u(Math.min(85,b.getNorth()))-1),y1=Math.min(WPN-1,u(Math.max(-85,b.getSouth()))+1),keep=new Set(),bust=Math.floor(Date.now()/12e4);
+ if((x1-x0+1)*(y1-y0+1)>64){wpBox.hidden=true;return}
  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const xx=((x%WPN)+WPN)%WPN,k=xx+'/'+y;keep.add(k);let im=wpImg.get(k);
-  if(!im){im=new Image();im.alt='';im.decoding='async';im.onerror=()=>{im.dataset.none=1;im.hidden=true};im.src=`https://backend.wplace.live/files/s0/tiles/${xx}/${y}.png?t=${bust}`;wpImg.set(k,im);wpBox.append(im)}
+  if(!im){im=new Image();im.alt='';im.decoding='async';im.onload=()=>im.classList.add('on');im.onerror=()=>{if(!im.classList.contains('on')){im.dataset.none=1;im.hidden=true}};im.src=`https://backend.wplace.live/files/s0/tiles/${xx}/${y}.png?t=${bust}`;wpImg.set(k,im);wpBox.append(im)}
   if(im.dataset.none)continue;const p0=map.project(wpLL(x,y)),p1=map.project(wpLL(x+1,y)),p3=map.project(wpLL(x,y+1));
   im.style.transform=`matrix(${(p1.x-p0.x)/1000},${(p1.y-p0.y)/1000},${(p3.x-p0.x)/1000},${(p3.y-p0.y)/1000},${p0.x},${p0.y})`;im.hidden=false}
  for(const[k,im]of wpImg)if(!keep.has(k))im.hidden=true}
