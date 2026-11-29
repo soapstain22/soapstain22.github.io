@@ -659,7 +659,7 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))res.
 document.getElementById('zin').onclick=()=>map.zoomIn();document.getElementById('zout').onclick=()=>map.zoomOut();
 document.getElementById('me').onclick=findMe;
 document.getElementById('tilt').onclick=()=>{const up=map.getPitch()<10;map.setLayoutProperty('bld-3d','visibility',up?'visible':'none');map.easeTo({pitch:up?55:0,bearing:up?map.getBearing():0,duration:600})};
-document.getElementById('crabbtn').onclick=()=>{if(window.crabGame)return crabGame();const sc=document.createElement('script');sc.src='crab.js';sc.onload=()=>crabGame();document.head.append(sc)};
+document.getElementById('crabbtn').onclick=()=>{if(window.crabGame)return crabGame();const sc=document.createElement('script');sc.src='crab.js?v='+Date.now();sc.onload=()=>crabGame();document.head.append(sc)};
 addEventListener('keydown',e=>{if(e.target===q)return;if(e.key==='Escape'){if(!menu.hidden)closeMenu();else closeCard()}});
 const clk=document.getElementById('clock');function tick(){const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');clk.replaceChildren(`${h%12||12}:${m}`);const s=document.createElement('small');s.textContent=h<12?'am':'pm';clk.append(s)}tick();setInterval(tick,15000);
 map.on('error',e=>{console.error(e.error);if(String(e.error&&e.error.message).match(/Failed to fetch|NetworkError/)&&!document.querySelector('.msg')){const m=document.createElement('div');m.className='msg slab';m.textContent='Map tiles could not load. Open this page from a regular web address so it can reach OpenStreetMap.';document.getElementById('app').append(m)}});
