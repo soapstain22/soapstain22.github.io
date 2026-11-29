@@ -48,6 +48,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .where{display:flex;flex-direction:column;gap:5px;line-height:1;white-space:nowrap;overflow:hidden}
 .where b{font:24px/.9 var(--d);text-transform:uppercase;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .where span{font:500 15px/1 var(--t);color:var(--mute)}
+#where{display:flex;flex-direction:column;gap:5px;min-width:0}
+.you{align-self:flex-start;max-width:100%;margin-top:3px;font:600 14px/1.2 var(--t);color:#7ff0d0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.you::before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;background:currentColor;transform:rotate(45deg) translateY(-1px)}
+.you.off{color:#ff9f6e;white-space:normal}
 .search{position:relative;margin-left:auto;width:min(360px,38vw)}
 .search svg{position:absolute;left:0;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:var(--mute);pointer-events:none}
 #q{width:100%;height:44px;padding:0 4px 0 28px;font:500 17px var(--t);color:var(--ink);background:transparent;border:0;border-bottom:2px solid rgba(255,255,255,.22);border-radius:0;outline:0}
@@ -161,7 +165,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
  <div id="map" aria-label="Live map"></div>
  <header class="top">
   <div class="clock" id="clock">6:35<small>pm</small></div>
-  <div class="where" id="where"><b>Locating</b><span>Live map</span></div>
+  <div class="where"><div id="where"><b>Locating</b><span>Live map</span></div><button class="you" id="you" type="button">Finding you</button></div>
   <div class="search">
    <svg viewBox="0 0 24 24"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>
    <input id="q" type="search" autocomplete="off" placeholder="Search anywhere" aria-label="Search places" aria-controls="res">
@@ -287,7 +291,19 @@ let ME=null,meMarker=null,first=!LINKED;
 map.on('moveend',()=>{try{localStorage.setItem('gtamap:view',JSON.stringify({c:map.getCenter().toArray(),z:map.getZoom()}))}catch(e){}});
 function setMe(lng,lat){ME=[lng,lat];if(!meMarker){const el=document.createElement('div');el.className='me';el.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z" fill="#fff" stroke="#04060d" stroke-width="2" stroke-linejoin="round"/></svg>';meMarker=new maplibregl.Marker({element:el}).setLngLat(ME).addTo(map)}else meMarker.setLngLat(ME);
  if(first){first=false;map.jumpTo({center:ME,zoom:16})}}
-if(navigator.geolocation)navigator.geolocation.watchPosition(p=>setMe(p.coords.longitude,p.coords.latitude),()=>{},{enableHighAccuracy:true,maximumAge:5000});
+/* where you are: your street and area, or why the browser isn't giving a location */
+const you=document.getElementById('you');let youAt=null,geoErr=0;
+function youSay(t,off){you.textContent=t;you.classList.toggle('off',!!off)}
+function geoFail(e){geoErr=e.code;if(ME)return;youSay(e.code===1?'Location blocked. Allow it for this site in your browser settings, then reload':e.code===3?'Still finding you. Tap to try again':'Your location is unavailable right now. Tap to try again',true)}
+async function youWhere(){if(!ME||(youAt&&hav(youAt,ME)<60))return;youAt=ME.slice();
+ try{const j=await (await fetch(`https://photon.komoot.io/reverse?lat=${ME[1]}&lon=${ME[0]}&lang=en&limit=1`)).json(),p=((j.features||[])[0]||{}).properties||{};
+  const street=p.street?(p.housenumber?p.housenumber+' ':'')+p.street:'',area=p.district||p.locality||p.suburb||p.city||p.town||p.village||'';youSay('You: '+([street,area].filter(Boolean).join(', ')||'here'))}catch(e){youSay('You: located')}}
+if(!navigator.geolocation)youSay('This browser has no location',true);
+else{navigator.geolocation.watchPosition(p=>{geoErr=0;setMe(p.coords.longitude,p.coords.latitude);youWhere()},geoFail,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+ navigator.permissions?.query({name:'geolocation'}).then(st=>{if(st.state==='denied')geoFail({code:1});st.onchange=()=>{if(st.state==='granted')location.reload()}}).catch(()=>{})}
+function findMe(){if(ME){map.flyTo({center:ME,zoom:Math.max(map.getZoom(),16)});return}if(!navigator.geolocation)return;if(geoErr!==1)youSay('Finding you');
+ navigator.geolocation.getCurrentPosition(p=>{geoErr=0;setMe(p.coords.longitude,p.coords.latitude);youWhere();map.flyTo({center:ME,zoom:16})},geoFail,{enableHighAccuracy:true,timeout:15000})}
+you.onclick=findMe;
 const here=()=>ME||map.getCenter().toArray();
 const hav=(a,b)=>{const R=6371e3,t=Math.PI/180,dl=(b[1]-a[1])*t,dg=(b[0]-a[0])*t,x=Math.sin(dl/2)**2+Math.cos(a[1]*t)*Math.cos(b[1]*t)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const miles=m=>{const mi=m/1609.34;return mi<.1?`${Math.round(m*3.281/10)*10} ft`:`${mi.toFixed(mi<10?1:0)} mi`};
@@ -614,7 +630,7 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))res.
 
 /* ---------- controls ---------- */
 document.getElementById('zin').onclick=()=>map.zoomIn();document.getElementById('zout').onclick=()=>map.zoomOut();
-document.getElementById('me').onclick=()=>{if(ME)map.flyTo({center:ME,zoom:Math.max(map.getZoom(),16)});else if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{setMe(p.coords.longitude,p.coords.latitude);map.flyTo({center:ME,zoom:16})})};
+document.getElementById('me').onclick=findMe;
 document.getElementById('tilt').onclick=()=>{const up=map.getPitch()<10;map.setLayoutProperty('bld-3d','visibility',up?'visible':'none');map.easeTo({pitch:up?55:0,bearing:up?map.getBearing():0,duration:600})};
 addEventListener('keydown',e=>{if(e.target===q)return;if(e.key==='Escape'){if(!menu.hidden)closeMenu();else closeCard()}});
 const clk=document.getElementById('clock');function tick(){const d=new Date(),h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');clk.replaceChildren(`${h%12||12}:${m}`);const s=document.createElement('small');s.textContent=h<12?'am':'pm';clk.append(s)}tick();setInterval(tick,15000);
