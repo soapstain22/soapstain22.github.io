@@ -1,0 +1,75 @@
+name: Bikeshare system list
+on:
+  schedule:
+    - cron: '17 8 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/gbfs-systems.yml]
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read every public GBFS feed and keep the ones browsers can load
+        shell: python
+        run: |
+          import csv, io, json, datetime, urllib.request
+          from concurrent.futures import ThreadPoolExecutor
+          UA = {'User-Agent': 'gtamap (https://soapstain22.github.io/gtamap/)', 'Origin': 'https://soapstain22.github.io'}
+          def get(u):
+              with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=25) as r:
+                  return r.headers.get('Access-Control-Allow-Origin', ''), json.load(r)
+          raw = urllib.request.urlopen('https://raw.githubusercontent.com/MobilityData/gbfs/master/systems.csv', timeout=30).read().decode('utf-8-sig')
+          rows = [r for r in csv.DictReader(io.StringIO(raw)) if not (r.get('Authentication Type') or '').strip() and r.get('Auto-Discovery URL')]
+          def feeds(j):
+              d = j.get('data') or {}
+              if isinstance(d.get('feeds'), list):
+                  fs = d['feeds']
+              else:
+                  lang = d.get('en') or next((v for k, v in d.items() if k.startswith('en')), None) or next(iter(d.values()), {})
+                  fs = lang.get('feeds', [])
+              return {f.get('name'): f.get('url') for f in fs}
+          def one(r):
+              try:
+                  _, j = get(r['Auto-Discovery URL'])
+                  f = feeds(j)
+                  info, status = f.get('station_information'), f.get('station_status') or ''
+                  if not info:
+                      return None
+                  cors, s = get(info)
+                  if cors not in ('*', 'https://soapstain22.github.io'):
+                      return None
+                  pts = [(float(x['lon']), float(x['lat'])) for x in (s.get('data') or {}).get('stations', []) if x.get('lat') is not None and x.get('lon') is not None]
+                  pts = [p for p in pts if -180 <= p[0] <= 180 and -90 <= p[1] <= 90 and (p[0] or p[1])]
+                  if not pts:
+                      return None
+                  xs, ys = sorted(p[0] for p in pts), sorted(p[1] for p in pts)
+                  return [r['System ID'], r['Name'], r.get('Location', ''), round(xs[0], 4), round(ys[0], 4), round(xs[-1], 4), round(ys[-1], 4), info, status, len(pts)]
+              except Exception:
+                  return None
+          with ThreadPoolExecutor(24) as ex:
+              out = [x for x in ex.map(one, rows) if x]
+          out.sort(key=lambda x: x[0])
+          assert len(out) > 50, len(out)
+          path = 'gtamap/gbfs-systems.json'
+          try:
+              old = json.load(open(path))['systems']
+          except Exception:
+              old = None
+          if old == out:
+              print('no change'); raise SystemExit(0)
+          json.dump({'source': 'https://github.com/MobilityData/gbfs/blob/master/systems.csv', 'updated': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'),
+                     'fields': ['id', 'name', 'location', 'west', 'south', 'east', 'north', 'station_information', 'station_status', 'stations'], 'systems': out},
+                    open(path, 'w'), separators=(',', ':'), ensure_ascii=False)
+          print(len(out), 'systems')
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add gtamap/gbfs-systems.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Refresh bikeshare system list"
+          git pull --rebase -q && git push
