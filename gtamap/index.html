@@ -135,6 +135,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 #msub .all{grid-column:1/-1;display:flex;gap:16px;padding:2px 0 6px}
 #msub .all button{flex:none;min-height:28px;font:16px/1 var(--d);text-transform:uppercase;color:var(--mute);text-decoration:none}
 #msub .all button:hover{color:var(--ink)}
+#msub .kh{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;padding:10px 0 2px;font:600 13px var(--t)}
+#msub .kh a{color:var(--c);text-decoration:none}
+#msub .kh a:hover{text-decoration:underline}
+#msub .kh em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
 #msub .sr>i{flex:none;width:12px;height:12px;margin:0 5px}
 #msub .sr:has(button[aria-pressed=false])>i{opacity:.35}
 #msub .sr{display:flex;align-items:center;gap:8px;min-width:0}
@@ -142,7 +146,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 #msub input::-webkit-color-swatch-wrapper{padding:0}
 #msub input::-webkit-color-swatch{border:0}
 #msub input::-moz-color-swatch{border:0}
-#msub button{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;min-height:32px;text-align:left;font:500 13px/1.2 var(--t);color:var(--ink)}
+#msub button{flex:1;min-width:0;display:flex;align-items:center;gap:6px;min-height:32px;text-align:left;font:500 13px/1.2 var(--t);color:var(--ink)}
 #msub button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #msub button em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
 #msub button[aria-pressed=false]{color:#56607d;text-decoration:line-through}
@@ -706,8 +710,13 @@ function selectBike(f){const p=f.properties;xCard('bike|'+p.id,f.geometry.coordi
 const UXG='M3 21V9.5L12 3l9 6.5V21h-6.5v-5.2l-1.6-1.9.9-2.6-2.8 1.8-.8 2.7 1.8 1.9V21z';
 const UXK=[['Abandoned','#c8d64a','Abandoned'],['Disused','#9aa3ad','Disused'],['Ruins','#c98b5a','Ruined']];
 const UXO=['amenity','building','man_made','military','industrial','railway','aeroway','landuse','shop','leisure','tourism','power','office','craft','historic','place'];
-const UXQ=`nwr[abandoned=yes][!highway];nwr[disused=yes][!highway];nwr[building~"^(ruins|abandoned)$"];nwr[historic=ruins];nwr[ruins=yes];nwr[~"^abandoned:(${UXO.join('|')})$"~"."];nwr[~"^disused:(amenity|building|man_made|military|industrial|aeroway|shop|leisure|tourism|power|railway)$"~"."];way[railway=abandoned][tunnel=yes];way[railway=abandoned][bridge=yes];`;
-function uxRead(t){const ruin=t.historic==='ruins'||t.ruins==='yes'||t.building==='ruins',ab=t.abandoned==='yes'||t.building==='abandoned'||t.railway==='abandoned'||Object.keys(t).some(k=>k.startsWith('abandoned:'));
+const UXQ=`nwr[abandoned=yes][!highway];nwr[disused=yes][!highway];nwr[building~"^(ruins|abandoned)$"];nwr[historic=ruins];nwr[ruins=yes];nwr[~"^abandoned:(${UXO.join('|')})$"~"."];nwr[~"^ruins:(${UXO.join('|')})$"~"."];nwr[~"^disused:(amenity|building|man_made|military|industrial|aeroway|shop|leisure|tourism|power|railway)$"~"."];way[railway=abandoned][tunnel=yes];way[railway=abandoned][bridge=yes];`;
+function uxTag(t){for(const pre of ['abandoned:','disused:','ruins:'])for(const key of UXO){const v=t[pre+key];if(v)return[pre+key,v]}
+ if(t.railway==='abandoned')return['railway','abandoned'];if(t.building==='ruins'||t.building==='abandoned')return['building',t.building];
+ if(t.historic==='ruins')return['historic','ruins'];if(t.ruins==='yes')return['ruins','yes'];
+ for(const f of ['abandoned','disused'])if(t[f]==='yes'){for(const key of UXO)if(t[key])return[f+'=yes',key+'='+t[key]];return[f+'=yes','no other tag']}
+ return['other','']}
+function uxRead(t){const ruin=t.historic==='ruins'||t.ruins==='yes'||t.building==='ruins'||Object.keys(t).some(k=>k.startsWith('ruins:')),ab=t.abandoned==='yes'||t.building==='abandoned'||t.railway==='abandoned'||Object.keys(t).some(k=>k.startsWith('abandoned:'));
  const k=ruin?2:ab?0:1;let o='';
  if(t.railway==='abandoned')o='railway '+(t.tunnel==='yes'?'tunnel':'bridge');
  if(!o&&t.ruins&&t.ruins!=='yes')o=t.ruins;
@@ -715,41 +724,53 @@ function uxRead(t){const ruin=t.historic==='ruins'||t.ruins==='yes'||t.building=
  return[k,o.replace(/_/g,' ')]}
 xQueue('ux',10,.08,9,1,1200,async(x,y,S)=>{const q=`[out:json][timeout:25][bbox:${y},${x},${y+S},${x+S}];(${UXQ});out center tags qt;`;
  const u=OVP[ovi%OVP.length];let r;try{r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)})}catch(e){r=null}if(!r||!r.ok){ovi++;throw 0}
- for(const o of (await r.json()).elements||[]){const id=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.ux.has(id)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},[k,what]=uxRead(t);
-  XF.ux.set(id,pt(lng,lat,{id,k,what,name:t.name||t['old_name']||(what?UXK[k][2]+' '+what:k===2?'Ruins':UXK[k][0]+' place'),named:t.name||t['old_name']?1:0,old:t.name&&t['old_name']?t['old_name']:'',from:t.start_date||'',to:t.end_date||t['abandoned:date']||t['disused:date']||'',acc:t.access||'',desc:t.description||t.note||'',wp:t.wikipedia||'',her:t.heritage?1:0}))}});
+ for(const o of (await r.json()).elements||[]){const id=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.ux.has(id)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},[k,what]=uxRead(t),[g,v]=uxTag(t);
+  XF.ux.set(id,pt(lng,lat,{id,k,what,g,v,tag:g+'\t'+v,name:t.name||t['old_name']||(what?UXK[k][2]+' '+what:k===2?'Ruins':UXK[k][0]+' place'),named:t.name||t['old_name']?1:0,old:t.name&&t['old_name']?t['old_name']:'',from:t.start_date||'',to:t.end_date||t['abandoned:date']||t['disused:date']||'',acc:t.access||'',desc:t.description||t.note||'',wp:t.wikipedia||'',her:t.heritage?1:0}))}});
 xLayer('ux',9,{c:['match',['get','k'],1,UXK[1][1],2,UXK[2][1],UXK[0][1]],r:['interpolate',['linear'],['zoom'],10,2.2,14.5,4.4]},['concat','ux-',['to-string',['get','k']]],10,14.5,1);
 map.on('load',()=>UXK.forEach((k,i)=>map.addImage('ux-'+i,badge(k[1],UXG),{pixelRatio:2})));
 function selectUx(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[],k=+p.k,w=(p.wp||'').match(/^([a-z-]+):(.+)$/);
  const sub=[p.named&&p.what?UXK[k][2]+' '+p.what:UXK[k][0],p.her?'Listed heritage':''].filter(Boolean).join(' · ');
  const yrs=p.from&&p.to?`In use ${p.from} to ${p.to}`:p.to?`Closed ${p.to}`:p.from?`Built ${p.from}`:'';
- xCard('ux|'+p.id,f.geometry.coordinates,p.name,UXK[k][0],UXK[k][1],sub,[p.old?'Formerly '+p.old:'',yrs,p.desc,p.acc==='private'||p.acc==='no'?'Marked no public access on OpenStreetMap':'Most sites are private land. Check before you go in.'],
+ xCard('ux|'+p.id,f.geometry.coordinates,p.name,UXK[k][0],UXK[k][1],sub,[p.g.includes('=')?p.g+', '+p.v:p.g+'='+p.v,p.old?'Formerly '+p.old:'',yrs,p.desc,p.acc==='private'||p.acc==='no'?'Marked no public access on OpenStreetMap':'Most sites are private land. Check before you go in.'],
   w?`https://${w[1]}.wikipedia.org/wiki/${encodeURIComponent(w[2].replace(/ /g,'_'))}`:`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,w?'Wikipedia':'OpenStreetMap')}
 
 /* ---------- submenus: the types inside each rail entry, in a dropdown at the top of the drawer ---------- */
 const dd=document.getElementById('dd'),ddb=document.getElementById('ddb'),subKey=i=>isSrc(i)?srcOf(i).pre:'c'+i;
 function defSub(id,rows,o){const st=SUBST[id]||{};SUB[id]={rows,on:o.on||rows.map(r=>st[r[2]]!==false),ix:new Map(rows.map((r,j)=>[r[2],j])),...o}}
-function subSave(id){const S=SUB[id];if(S.save)return S.save();const o={};S.rows.forEach((r,j)=>{if(!S.on[j])o[r[2]]=false});SUBST[id]=o;try{localStorage.setItem('gtamap:subs',JSON.stringify(SUBST))}catch(e){}}
+function subSave(id){const S=SUB[id];if(S.save)return S.save();const o={};if(S.dyn)S.dyn.forEach(t=>o[t]=false);else S.rows.forEach((r,j)=>{if(!S.on[j])o[r[2]]=false});SUBST[id]=o;try{localStorage.setItem('gtamap:subs',JSON.stringify(SUBST))}catch(e){}}
 function poiOk(i,o){const S=SUB['c'+i];if(!S)return true;const j=S.ix.get(o.sub),k=S.ix.get(o.cls);return(j===undefined||S.on[j])&&(k===undefined||S.on[k])}
-function shown(C){const S=SUB[C.pre],a=C.items();return S&&S.p?a.filter(f=>S.on[S.ix.get(f.properties[S.p])]!==false):a}
-function subApply(id){const S=SUB[id];if(id[0]==='c'&&!S.p){applyFilter();return}if(S.apply)return S.apply();const C=SRC.find(C=>C.pre===id),keep=['literal',S.rows.filter((r,j)=>S.on[j]).map(r=>r[2])];
+function shown(C){const S=SUB[C.pre],a=C.items();return S&&S.dyn?a.filter(f=>!S.dyn.has(f.properties[S.p])):S&&S.p?a.filter(f=>S.on[S.ix.get(f.properties[S.p])]!==false):a}
+function subApply(id){const S=SUB[id];if(id[0]==='c'&&!S.p){applyFilter();return}if(S.apply)return S.apply();const C=SRC.find(C=>C.pre===id);if(S.dyn){for(const l of C.layers)if(map.getLayer(l))map.setFilter(l,['!',['in',['get',S.p],['literal',[...S.dyn]]]]);return}const keep=['literal',S.rows.filter((r,j)=>S.on[j]).map(r=>r[2])];
  for(const l of C.layers)if(map.getLayer(l))map.setFilter(l,['in',['get',S.p],keep])}
 CATS.forEach((C,i)=>{if(C.k.length)defSub('c'+i,C.k.map(k=>[pretty(k),C.c,k]),{})});
 defSub('wiki',WSC.map((c,i)=>[c[0],WCOL[i],i]),{p:'sc',on:WON,cols:WCOL,tint:(i,c)=>wkTint(i,c),save:wkSave,apply:()=>{wkStyle();if(sel&&String(sel.key).startsWith('wiki|')&&!WON[WF.get(+sel.key.slice(5))?.properties.sc])closeCard()},all:()=>[...WF.values()]});
 defSub('nat',NAT.map((n,i)=>[n[1],n[2],i]),{p:'ti',all:()=>[...NF.values()]});
-defSub('osm',OSMK.map((k,i)=>[k[0],k[1],i]),{p:'w',all:()=>[...XF.osm.values()]});
-defSub('ux',UXK.map((k,i)=>[k[0],k[1],i]),{p:'k',all:()=>[...XF.ux.values()]});
+defSub('osm',OSMK.map((k,i)=>[['amenity=toilets','amenity=drinking_water'][i],k[1],i]),{p:'w',all:()=>[...XF.osm.values()]});
+defSub('ux',[],{p:'tag',dyn:new Set(Object.keys(SUBST.ux||{})),col:f=>UXK[f.properties.k][1],all:()=>[...XF.ux.values()]});
 defSub('hood',[...HC.map((h,i)=>[h[0],h[1],i]),['Other','#9aa6c4',-1]],{p:'hc',all:()=>HOODF});
 map.on('load',()=>{SRC.forEach((C,j)=>{if(!SON[j])C.layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility','none'))});for(const id in SUB)if(id[0]!=='c'&&id!=='wiki')subApply(id);applyFilter()});
 function subSet(i,js,v){const id=subKey(i),S=SUB[id];for(const j of js)S.on[j]=v;if(v&&!isOn(i))setOn(i,true);subSave(id);subApply(id);
  msub.querySelectorAll('.sr button').forEach((b,j)=>b.setAttribute('aria-pressed',S.on[j]));srcLater();refresh();fillMenu()}
-function ddShow(i){const S=SUB[subKey(i)];dd.hidden=!S;if(!S)return;
+function dynSet(i,tags,v){const id=subKey(i),S=SUB[id];for(const t of tags)v?S.dyn.delete(t):S.dyn.add(t);if(v&&!isOn(i))setOn(i,true);subSave(id);subApply(id);srcLater();fillMenu()}
+function dynShow(i){const S=SUB[subKey(i)],b=map.getBounds(),n=new Map();
+ for(const f of S.all()){const p=f.properties;let r=n.get(p.tag);if(!r)n.set(p.tag,r={t:p.tag,g:p.g,v:p.v,c:S.col(f),n:0});if(b.contains(f.geometry.coordinates))r.n++}
+ const rows=[...n.values()].filter(r=>r.n||S.dyn.has(r.t)),G=new Map();for(const r of rows){if(!G.has(r.g))G.set(r.g,[]);G.get(r.g).push(r)}
+ const all=document.createElement('div');all.className='all';for(const[t,v]of[['All on',true],['All off',false]]){const x=document.createElement('button');x.type='button';x.textContent=t;x.onclick=()=>dynSet(i,v?[...S.dyn]:rows.map(r=>r.t),v);all.append(x)}
+ const out=[all];
+ for(const[g,rs]of[...G].sort((a,z)=>z[1].reduce((s,r)=>s+r.n,0)-a[1].reduce((s,r)=>s+r.n,0))){const h=document.createElement('div'),a=document.createElement('a'),e=document.createElement('em');h.className='kh';
+  a.href='https://wiki.openstreetmap.org/wiki/'+(g.includes('=')?'Tag:':'Key:')+g;a.target='_blank';a.rel='noopener';a.textContent=g.includes('=')?g:g+'=*';e.textContent=rs.reduce((s,r)=>s+r.n,0).toLocaleString();h.append(a,e);out.push(h);
+  for(const r of rs.sort((a,z)=>z.n-a.n)){const row=document.createElement('div'),sw=document.createElement('i'),bt=document.createElement('button'),t=document.createElement('span'),c=document.createElement('em');row.className='sr';sw.style.background=r.c;
+   bt.type='button';bt.setAttribute('aria-pressed',!S.dyn.has(r.t));t.textContent=r.v||g;c.textContent=r.n.toLocaleString();bt.append(t,c);bt.onclick=()=>dynSet(i,[r.t],S.dyn.has(r.t));row.append(sw,bt);out.push(row)}}
+ if(!rows.length){const h=document.createElement('div');h.className='kh';h.textContent='Tags appear here as places load. Zoom to 10 or closer.';out.push(h)}
+ msub.replaceChildren(...out);document.getElementById('ddn').textContent=`${rows.filter(r=>!S.dyn.has(r.t)).length} of ${rows.length} tags on`}
+function ddShow(i){const S=SUB[subKey(i)];dd.hidden=!S;if(!S)return;if(S.dyn)return dynShow(i);
  const all=document.createElement('div');all.className='all';for(const[t,v]of[['All on',true],['All off',false]]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>subSet(i,S.rows.map((r,j)=>j),v);all.append(b)}
  msub.replaceChildren(all,...S.rows.map((r,j)=>{const row=document.createElement('div'),bt=document.createElement('button'),t=document.createElement('span');row.className='sr';
   if(S.tint){const inp=document.createElement('input');inp.type='color';inp.value=S.cols[j];inp.setAttribute('aria-label','Colour for '+r[0]);inp.oninput=()=>S.tint(j,inp.value);row.append(inp)}
   else{const sw=document.createElement('i');sw.style.background=r[1];row.append(sw)}
   bt.type='button';bt.setAttribute('aria-pressed',S.on[j]);t.textContent=r[0];bt.append(t,document.createElement('em'));bt.onclick=()=>subSet(i,[j],!S.on[j]);row.append(bt);return row}));
  ddCount()}
-function ddCount(){if(openCat<0||dd.hidden)return;const id=subKey(openCat),S=SUB[id],b=map.getBounds(),n=S.rows.map(()=>0);
+function ddCount(){if(openCat<0||dd.hidden)return;const id=subKey(openCat),S=SUB[id];if(S.dyn)return dynShow(openCat);const b=map.getBounds(),n=S.rows.map(()=>0);
  if(S.all){for(const f of S.all())if(b.contains(f.geometry.coordinates)){const j=S.ix.get(f.properties[S.p]);if(j!==undefined)n[j]++}}
  else{const seen=new Set();for(const o of loaded())if(o.cat===openCat&&(UNNAMED||o.named)&&!seen.has(o.key)&&b.contains(o.ll)){seen.add(o.key);const j=S.ix.get(o.sub)??S.ix.get(o.cls);if(j!==undefined)n[j]++}}
  msub.querySelectorAll('.sr em').forEach((e,j)=>e.textContent=n[j].toLocaleString());
