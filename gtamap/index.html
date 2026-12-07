@@ -125,7 +125,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .un i{width:16px;height:16px;box-shadow:inset 0 0 0 2px #56607d}
 .un[aria-pressed=true]{color:var(--ink)}
 .un[aria-pressed=true] i{background:var(--c);box-shadow:none}
-#msub{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;padding:10px 12px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+#dd{border-bottom:1px solid rgba(255,255,255,.08)}
+#ddb{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 16px;text-align:left;font:18px/1 var(--d);text-transform:uppercase;color:var(--ink)}
+#ddb:hover{background:rgba(255,255,255,.05)}
+#ddb em{flex:1;font:500 13px var(--t);font-style:normal;text-transform:none;color:var(--mute);font-variant-numeric:tabular-nums}
+#ddb svg{width:18px;height:18px;fill:var(--c);transition:transform .15s}
+#ddb[aria-expanded=true] svg{transform:rotate(180deg)}
+#msub{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;max-height:42vh;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 12px}
+#msub .all{grid-column:1/-1;display:flex;gap:16px;padding:2px 0 6px}
+#msub .all button{flex:none;min-height:28px;font:16px/1 var(--d);text-transform:uppercase;color:var(--mute);text-decoration:none}
+#msub .all button:hover{color:var(--ink)}
+#msub .sr>i{flex:none;width:12px;height:12px;margin:0 5px}
+#msub .sr:has(button[aria-pressed=false])>i{opacity:.35}
 #msub .sr{display:flex;align-items:center;gap:8px;min-width:0}
 #msub input{flex:none;width:22px;height:22px;padding:0;border:0;background:none;cursor:pointer}
 #msub input::-webkit-color-swatch-wrapper{padding:0}
@@ -189,7 +200,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
    <div class="seg" role="group" aria-label="Show or hide on map"><button id="mshow" aria-pressed="true">Show</button><button id="mhide" aria-pressed="false">Hide</button></div>
    <button class="un" id="un" aria-pressed="false"><i></i>Include places with no name</button>
   </div>
-  <div id="msub" hidden></div>
+  <div id="dd" hidden><button id="ddb" type="button" aria-expanded="false" aria-controls="msub">Types<em id="ddn"></em><svg viewBox="0 0 24 24"><path d="M5 8.5h14L12 16z"/></svg></button><div id="msub" hidden></div></div>
   <ul id="ml"></ul>
  </section>
  <div class="status" id="status"></div>
@@ -229,9 +240,11 @@ const catOf=p=>CM[p.subclass]??CM[p.class]??OTHER;
 const catExpr=['match',['get','class'],...CATS.flatMap((C,i)=>C.k.length?[C.k,i]:[]),OTHER];
 const colExpr=['match',['get','class'],...CATS.flatMap(C=>C.k.length?[C.k,C.c]:[]),CATS[OTHER].c];
 const imgExpr=['match',['get','class'],...CATS.flatMap((C,i)=>C.k.length?[C.k,'cat-'+i]:[]),'cat-'+OTHER];
-const ON=CATS.map(()=>true);
+let LIT={},SUBST={};try{LIT=JSON.parse(localStorage.getItem('gtamap:on'))||{};SUBST=JSON.parse(localStorage.getItem('gtamap:subs'))||{}}catch(e){}
+const ON=CATS.map(C=>LIT[C.n]===true),SUB={};
 let UNNAMED=false;
-const onFilter=()=>{const f=['in',['get','cat'],['literal',ON.map((v,i)=>v?i:-1).filter(i=>i>=0)]];return UNNAMED?f:['all',f,['!=',['get','name'],'']]};
+const onFilter=()=>{const off=[];for(const k in SUB)if(k[0]==='c')SUB[k].rows.forEach((r,j)=>{if(!SUB[k].on[j])off.push(r[2])});
+ const f=['all',['in',['get','cat'],['literal',ON.map((v,i)=>v?i:-1).filter(i=>i>=0)]],['!',['in',['coalesce',['get','class'],''],['literal',off]]],['!',['in',['coalesce',['get','subclass'],''],['literal',off]]]];return UNNAMED?f:[...f,['!=',['get','name'],'']]};
 const colByCat=['match',['get','cat'],...CATS.flatMap((C,i)=>[i,C.c]),CATS[OTHER].c],imgByCat=['match',['get','cat'],...CATS.flatMap((C,i)=>[i,'cat-'+i]),'cat-'+OTHER];
 const pretty=s=>(s||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
 
@@ -337,7 +350,7 @@ go.onclick=async()=>{if(!sel)return;if(routed===sel.key){routed=null;map.getSour
  routed=key;syncGo();const bb=new maplibregl.LngLatBounds(a,a).extend(b);map.fitBounds(bb,{padding:{top:120,bottom:80,left:120,right:narrow.matches?40:420},maxZoom:17})};
 function closeCard(){camOff();card.hidden=true;sel=null;map.getSource('sel')?.setData(empty());markRow()}
 document.getElementById('x').onclick=closeCard;
-const toF=f=>{const p=f.properties,ll=f.geometry.coordinates;return{named:!!p.name,name:p.name||pretty(p.subclass||p.class),sub:p.subclass||p.class,cat:p.cat??catOf(p),ll,key:`${p.name}|${(+ll[0]).toFixed(5)}|${(+ll[1]).toFixed(5)}`}};
+const toF=f=>{const p=f.properties,ll=f.geometry.coordinates;return{named:!!p.name,name:p.name||pretty(p.subclass||p.class),sub:p.subclass||p.class,cls:p.class,cat:p.cat??catOf(p),ll,key:`${p.name}|${(+ll[0]).toFixed(5)}|${(+ll[1]).toFixed(5)}`}};
 map.on('click',e=>{const ch=map.getLayer('cam-icons')?map.queryRenderedFeatures([[e.point.x-10,e.point.y-10],[e.point.x+10,e.point.y+10]],{layers:['cams','cam-icons']}):[];if(ch.length){selectCam(ch[0]);return}const wkh=map.getLayer('wiki-dots')?map.queryRenderedFeatures([[e.point.x-9,e.point.y-9],[e.point.x+9,e.point.y+9]],{layers:['wiki-dots','wiki-icons']}):[];if(wkh.length){selectWiki(wkh[0]);return}const box=[[e.point.x-9,e.point.y-9],[e.point.x+9,e.point.y+9]],rh=map.getLayer('rr-dots')?map.queryRenderedFeatures(box,{layers:['rr-dots','rr-icons']}):[];if(rh.length){selectRR(rh[0]);return}const nh=map.getLayer('nat-dots')?map.queryRenderedFeatures(box,{layers:['nat-dots','nat-icons']}):[];if(nh.length){selectNat(nh[0]);return}const xh=xHit(box);if(xh){xh();return}const hits=map.queryRenderedFeatures([[e.point.x-12,e.point.y-14],[e.point.x+12,e.point.y+8]],{layers:['poi-icons','poi-dots']});if(hits.length){const f=toF(hits[0]);select(f);if(map.getZoom()<15.5)map.easeTo({center:f.ll,zoom:16.5})}else{const h=map.getLayer('hood-names')?map.queryRenderedFeatures([[e.point.x-16,e.point.y-16],[e.point.x+16,e.point.y+16]],{layers:['hood-names']}):[];h.length?selectHood(h[0]):closeCard()}});
 ['poi-icons','poi-dots'].forEach(l=>{map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')});
 
@@ -356,19 +369,20 @@ const SRC=[
  {n:'Urbex',by:'OpenStreetMap',pre:'ux',c:'#c8d64a',g:'M3 21V9.5L12 3l9 6.5V21h-6.5v-5.2l-1.6-1.9.9-2.6-2.8 1.8-.8 2.7 1.8 1.9V21z',layers:['ux-dots','ux-icons'],items:()=>[...XF.ux.values()],look:f=>({g:UXG,c:UXK[f.properties.k][1]}),key:f=>'ux|'+f.properties.id,pick:f=>selectUx(f)},
  {n:'Neighbourhood vibes',by:'Hoodmaps',pre:'hood',c:'#ff7ac2',g:'M2 3h20v13H11l-6 5v-5H2z',layers:['hood-wash','hood-names'],items:()=>HOODF,key:f=>'hood|'+f.properties.name+'|'+f.geometry.coordinates[0]+'|'+f.geometry.coordinates[1],pick:f=>selectHood(f)},
  {n:'Pixel art',by:'wplace',pre:'wp',c:'#ff5f57',g:'M3 3h6v6H3zm6 6h6v6H9zm6-6h6v6h-6zM3 15h6v6H3zm12 0h6v6h-6z',layers:[],toggle:v=>{wpOn=v;wpDraw()},items:()=>[],key:()=>'',pick:()=>{}}];
-const NC=CATS.length,SON=SRC.map(()=>true),isSrc=i=>i>=NC,srcOf=i=>SRC[i-NC];
-function srcCounts(){const b=map.getBounds();if(!msub.hidden)wkGrid();SRC.forEach((C,j)=>{const e=document.getElementById('n'+(NC+j));if(e)e.textContent=C.items().filter(f=>b.contains(f.geometry.coordinates)).length.toLocaleString()});if(openCat>=NC)fillMenu()}
+const NC=CATS.length,SON=SRC.map(C=>LIT[C.n]===true),lit=pre=>{const j=SRC.findIndex(C=>C.pre===pre);return j<0||SON[j]},isSrc=i=>i>=NC,srcOf=i=>SRC[i-NC];
+function srcCounts(){const b=map.getBounds();SRC.forEach((C,j)=>{const e=document.getElementById('n'+(NC+j));if(e)e.textContent=shown(C).filter(f=>b.contains(f.geometry.coordinates)).length.toLocaleString()});if(openCat>=NC)fillMenu()}
 let srcT=0;const srcLater=()=>{clearTimeout(srcT);srcT=setTimeout(srcCounts,300)};map.on('moveend',srcLater);
 
 /* ---------- rail & list drawer ---------- */
 const msub=document.getElementById('msub'),rail=document.getElementById('rail'),menu=document.getElementById('menu'),ml=document.getElementById('ml'),mshow=document.getElementById('mshow'),mhide=document.getElementById('mhide'),narrow=matchMedia('(max-width:600px)');
 let openCat=-1,rowOf=new Map();
-rail.innerHTML=CATS.map((C,i)=>`<button class="cat" aria-pressed="true" aria-expanded="false" aria-controls="menu" data-i="${i}" style="--c:${C.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg><span class="lbl">${C.n}<em id="n${i}"></em><i>right-click to show or hide</i></span></button>`).join('')+'<div class="gap"></div>'+SRC.map((C,j)=>`<button class="cat" aria-pressed="true" aria-expanded="false" aria-controls="menu" data-i="${NC+j}" style="--c:${C.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg><span class="lbl">${C.n}<small>${C.by}</small><em id="n${NC+j}"></em><i>right-click to show or hide</i></span></button>`).join('');
+rail.innerHTML=CATS.map((C,i)=>`<button class="cat" aria-pressed="${ON[i]}" aria-expanded="false" aria-controls="menu" data-i="${i}" style="--c:${C.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg><span class="lbl">${C.n}<em id="n${i}"></em><i>right-click to show or hide</i></span></button>`).join('')+'<div class="gap"></div>'+SRC.map((C,j)=>`<button class="cat" aria-pressed="${SON[j]}" aria-expanded="false" aria-controls="menu" data-i="${NC+j}" style="--c:${C.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg><span class="lbl">${C.n}<small>${C.by}</small><em id="n${NC+j}"></em><i>right-click to show or hide</i></span></button>`).join('');
 function applyFilter(){if(!map.getLayer('poi-dots'))return;map.setFilter('poi-dots',onFilter());map.setFilter('poi-icons',onFilter())}
-function setOn(i,v){if(isSrc(i)){const j=i-NC;SON[j]=v;srcOf(i).toggle?.(v);srcOf(i).layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none'));rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(!v&&sel&&String(sel.key).startsWith(srcOf(i).pre+'|'))closeCard();return}ON[i]=v;rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(sel&&sel.cat>=0&&!ON[sel.cat])closeCard();applyFilter()}
+function litSave(){const o={};CATS.forEach((C,i)=>o[C.n]=ON[i]);SRC.forEach((C,j)=>o[C.n]=SON[j]);try{localStorage.setItem('gtamap:on',JSON.stringify(o))}catch(e){}}
+function setOn(i,v){if(isSrc(i)){const j=i-NC;if(v&&!SON[j])setTimeout(()=>{map.fire('moveend');if(srcOf(i).pre==='hood')reverse()},0);SON[j]=v;srcOf(i).toggle?.(v);srcOf(i).layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none'));rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(!v&&sel&&String(sel.key).startsWith(srcOf(i).pre+'|'))closeCard();litSave();return}ON[i]=v;rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(sel&&sel.cat>=0&&!ON[sel.cat])closeCard();applyFilter();litSave()}
 function loaded(){const out=[];for(const list of TC.values())for(const f of list)out.push(toF(f));return out}
 function fillMenu(){if(openCat<0)return;const i=openCat,src=isSrc(i),C=src?srcOf(i):CATS[i],h=here(),b=map.getBounds();
- const items=(src?C.items().map(f=>({f,name:f.properties.name,ll:f.geometry.coordinates,key:C.key(f),...(C.look?C.look(f):{})})):loaded().filter(o=>o.cat===i&&(UNNAMED||o.named))).filter(o=>b.contains(o.ll)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]);
+ const items=(src?shown(C).map(f=>({f,name:f.properties.name,ll:f.geometry.coordinates,key:C.key(f),...(C.look?C.look(f):{})})):loaded().filter(o=>o.cat===i&&(UNNAMED||o.named)&&poiOk(i,o))).filter(o=>b.contains(o.ll)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]);
  document.getElementById('mc').textContent=`${items.length.toLocaleString()} in view, nearest first`;
  const bands=[['Within 5 min walk',0,400],['5 to 15 min',400,1200],['15 to 30 min',1200,2400],['Farther',2400,Infinity]];
  const f=document.createDocumentFragment();rowOf=new Map();
@@ -376,16 +390,9 @@ function fillMenu(){if(openCat<0)return;const i=openCat,src=isSrc(i),C=src?srcOf
   list.forEach(([o,d])=>{const li=document.createElement('li'),bt=document.createElement('button'),ic=document.createElement('i'),n=document.createElement('b'),e=document.createElement('em');bt.type='button';ic.innerHTML=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${o.g||C.g}"/></svg>`;if(o.c)ic.style.background=o.c;n.textContent=o.name;e.textContent=miles(d);bt.append(ic,n,e);rowOf.set(o.key,bt);
    bt.onclick=()=>{if(src){if(!SON[i-NC])setOn(i,true);C.pick(o.f)}else{if(!ON[i])setOn(i,true);select(o)}map.easeTo({center:o.ll,zoom:Math.max(map.getZoom(),17)});if(narrow.matches)closeMenu()};li.append(bt);f.append(li)})});
  if(!items.length){const li=document.createElement('li');li.className='grp';li.textContent='Nothing here yet. Zoom in or pan.';f.append(li)}
- ml.replaceChildren(f);markRow()}
-function wkGrid(){const b=map.getBounds(),n=WSC.map(()=>0);for(const f of WF.values())if(b.contains(f.geometry.coordinates))n[f.properties.sc]++;
- if(!msub.childElementCount)msub.append(...WSC.map((c,i)=>{const r=document.createElement('div'),inp=document.createElement('input'),bt=document.createElement('button');r.className='sr';
-  inp.type='color';inp.value=WCOL[i];inp.setAttribute('aria-label','Colour for '+c[0]);inp.oninput=()=>wkTint(i,inp.value);
-  bt.type='button';bt.setAttribute('aria-pressed',WON[i]);const t=document.createElement('span');t.textContent=c[0];bt.append(t,document.createElement('em'));
-  bt.onclick=()=>{WON[i]=!WON[i];bt.setAttribute('aria-pressed',WON[i]);wkSave();wkStyle();if(sel&&String(sel.key).startsWith('wiki|')&&!WON[WF.get(+sel.key.slice(5))?.properties.sc])closeCard();srcLater();fillMenu()};
-  r.append(inp,bt);return r}));
- [...msub.children].forEach((r,i)=>{r.querySelector('em').textContent=n[i].toLocaleString()})}
+ ml.replaceChildren(f);markRow();ddCount()}
 function markRow(){rowOf.forEach((b,k)=>b.classList.toggle('on',!!sel&&sel.key===k))}
-function openMenu(i){openCat=i;msub.hidden=!(isSrc(i)&&srcOf(i).pre==='wiki');unb.hidden=isSrc(i);if(!msub.hidden)wkGrid();const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
+function openMenu(i){openCat=i;unb.hidden=isSrc(i);ddShow(i);const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
  mshow.setAttribute('aria-pressed',on);mhide.setAttribute('aria-pressed',!on);ml.classList.toggle('off',!on);fillMenu();ml.scrollTop=0;
  rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded',+b.dataset.i===i));menu.hidden=false;if(narrow.matches&&!card.hidden)closeCard()}
 function closeMenu(){openCat=-1;menu.hidden=true;rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded','false'))}
@@ -419,13 +426,13 @@ map.on('moveend',()=>{libs.then(want)});map.on('sourcedata',e=>{if(e.sourceId===
 
 /* ---------- live counts, area name ---------- */
 const st=document.getElementById('status'),wh=document.getElementById('where');let lastRev=0,revT=null;
-function refresh(){if(!map.getLayer('poi-dots'))return;const vis=map.queryRenderedFeatures({layers:['poi-dots','poi-icons']}),seen=new Set(),per=CATS.map(()=>0);
- for(const f of vis){const o=toF(f);if(seen.has(o.key))continue;seen.add(o.key);per[o.cat]++}
+function refresh(){if(!map.getLayer('poi-dots'))return;const bb=map.getBounds(),seen=new Set(),per=CATS.map(()=>0);
+ for(const o of loaded()){if(seen.has(o.key)||!bb.contains(o.ll)||!(UNNAMED||o.named)||!poiOk(o.cat,o))continue;seen.add(o.key);per[o.cat]++}
  per.forEach((n,i)=>{const e=document.getElementById('n'+i);if(e)e.textContent=n.toLocaleString()});
  st.innerHTML='';const b=document.createElement('b');b.textContent=seen.size.toLocaleString();const s=document.createElement('span');s.textContent=active>0||queue.length?`places in view, loading ${active+queue.length} more areas`:(map.getZoom()<Z_LOAD?'places in view. Zoom in to load more':'places in view, all drawn');st.append(b,s);
  fillMenu();clearTimeout(revT);revT=setTimeout(reverse,600)}
 async function reverse(){const c=map.getCenter();try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${c.lat}&lon=${c.lng}&lang=en`);const j=await r.json(),p=(j.features[0]||{}).properties||{};
- const a=p.district||p.locality||p.suburb||p.name||p.city||'Open water',z=p.city||p.county||p.state||'';hoodZ=z;wh.innerHTML='';const b=document.createElement('b');b.textContent=a;const s=document.createElement('span');s.textContent=z+(hoodMsg?' · '+hoodMsg:'');wh.append(b,s);if(map.getZoom()>=10)loadHoods(p.city||p.county||'')}catch(e){}}
+ const a=p.district||p.locality||p.suburb||p.name||p.city||'Open water',z=p.city||p.county||p.state||'';hoodZ=z;wh.innerHTML='';const b=document.createElement('b');b.textContent=a;const s=document.createElement('span');s.textContent=z+(hoodMsg?' · '+hoodMsg:'');wh.append(b,s);if(map.getZoom()>=10&&lit('hood'))loadHoods(p.city||p.county||'')}catch(e){}}
 map.on('idle',()=>{if(Date.now()-lastRev>400){lastRev=Date.now();refresh()}});
 /* ---------- Hoodmaps: crowd vibes per city from hoodmaps.com/api/{city} (60 req/min per IP, no key). City list in hoodmaps-cities.json, refreshed daily by .github/workflows/hoodmaps-cities.yml. Areas arrive as areas[{name,category,at:[lat,lng],tag}] ---------- */
 const HC=[['Hipsters','#ff7ac2',/hip/],['Tourists','#ffb347',/tour/],['Rich','#6fe3a0',/rich|wealth/],['Normies','#c9cfdc',/norm/],['Suits','#6fb7ff',/suit|business|office/],['Uni','#ffe066',/uni|student|college/],['Sketchy','#ff5f57',/crime|sketch/]];
@@ -488,7 +495,7 @@ map.on('load',()=>{map.addSource('hood',{type:'geojson',data:empty()});
  map.on('mouseenter','hood-names',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','hood-names',()=>map.getCanvas().style.cursor='')});
 /* ---------- NYC DOT traffic cameras: positions from nyc-traffic-cams.json (refreshed daily by .github/workflows/nyc-cams.yml), images live from webcams.nyctmc.org ---------- */
 const NYC=[-73.94,40.7],cimg=document.getElementById('cimg');let CAMS=null,camT=0;
-async function loadCams(){if(CAMS||hav(map.getCenter().toArray(),NYC)>6e4)return;CAMS=[];
+async function loadCams(){if(CAMS||!lit('cam')||hav(map.getCenter().toArray(),NYC)>6e4)return;CAMS=[];
  try{CAMS=(await (await fetch('nyc-traffic-cams.json')).json()).cams||[]}catch(e){}
  CAMF=CAMS.map(c=>({type:'Feature',geometry:{type:'Point',coordinates:[c[3],c[2]]},properties:{id:c[0],name:c[1].trim(),area:c[4],on:c[5]}}));map.getSource('cams')?.setData({type:'FeatureCollection',features:CAMF});srcLater()}
 map.on('load',()=>{map.addSource('cams',{type:'geojson',data:empty()});
@@ -534,7 +541,7 @@ function wkTint(i,c){WCOL[i]=c;wkSave();if(map.hasImage('wk-'+i))map.updateImage
 
 /* ---------- Wikipedia: every English article with coordinates near the view, from the geosearch API ---------- */
 const WC=.02,WK=new Set(),WF=new Map(),WUA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};let wkQ=[],wkRun=0,wkHold=0,wkT=0;
-function wkCells(){if(map.getZoom()<12)return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
+function wkCells(){if(map.getZoom()<12||!lit('wiki'))return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
  for(let y=Math.floor(b.getSouth()/WC);y<=Math.floor(b.getNorth()/WC);y++)for(let x=Math.floor(b.getWest()/WC);x<=Math.floor(b.getEast()/WC);x++)out.push([x*WC,y*WC,WC,0]);
  const mid=q=>hav(c,[q[0]+q[2]/2,q[1]+q[2]/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,40)}
 function wkDraw(){if(wkT)return;wkT=setTimeout(()=>{wkT=0;map.getSource('wiki')?.setData({type:'FeatureCollection',features:[...WF.values()]});srcLater()},400)}
@@ -565,7 +572,7 @@ const NAT=[['Plantae','Plants','#7fe08a'],['Aves','Birds','#59d8ff'],['Insecta',
 const natOf=t=>{const i=NAT.findIndex(n=>n[0]===t);return i<0?NOTH:i},NF=new Map(),NK=new Set(),NG='M12 21c-4.4 0-8-3.6-8-8 0-5 4-9.5 8-11 4 1.5 8 6 8 11 0 4.4-3.6 8-8 8zm-1-3h2v-6l2.5-2.5-1.4-1.4L12 10.2 9.9 8.1 8.5 9.5 11 12z';
 let natQ=[],natRun=0,natHold=0,natT=0;
 function natDraw(){if(natT)return;natT=setTimeout(()=>{natT=0;map.getSource('nat')?.setData({type:'FeatureCollection',features:[...NF.values()]});srcLater()},400)}
-function natCells(){if(map.getZoom()<14)return[];const b=map.getBounds(),c=map.getCenter().toArray(),S=.01,out=[];
+function natCells(){if(map.getZoom()<14||!lit('nat'))return[];const b=map.getBounds(),c=map.getCenter().toArray(),S=.01,out=[];
  for(let y=Math.floor(b.getSouth()/S);y<=Math.floor(b.getNorth()/S);y++)for(let x=Math.floor(b.getWest()/S);x<=Math.floor(b.getEast()/S);x++)out.push([x*S,y*S,S]);
  const mid=q=>hav(c,[q[0]+q[2]/2,q[1]+q[2]/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,16)}
 async function natCell(x,y,S){const k=x.toFixed(3)+','+y.toFixed(3);if(NK.has(k))return;NK.add(k);
@@ -591,7 +598,7 @@ function selectNat(f){camOff();const p=f.properties,ll=f.geometry.coordinates,ti
 
 /* ---------- Refuge Restrooms: user-submitted gender-neutral and accessible restrooms, nearest 100 per 0.02 degree square ---------- */
 const RF=new Map(),RK=new Set();let rrQ=[],rrRun=0,rrHold=0;
-function rrCells(){if(map.getZoom()<12)return[];const b=map.getBounds(),c=map.getCenter().toArray(),S=.02,out=[];
+function rrCells(){if(map.getZoom()<12||!lit('rr'))return[];const b=map.getBounds(),c=map.getCenter().toArray(),S=.02,out=[];
  for(let y=Math.floor(b.getSouth()/S);y<=Math.floor(b.getNorth()/S);y++)for(let x=Math.floor(b.getWest()/S);x<=Math.floor(b.getEast()/S);x++)out.push([x*S,y*S,S]);
  const mid=q=>hav(c,[q[0]+q[2]/2,q[1]+q[2]/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,24)}
 async function rrCell(x,y,S){const k=x.toFixed(3)+','+y.toFixed(3);if(RK.has(k))return;RK.add(k);
@@ -618,13 +625,13 @@ function selectRR(f){camOff();const p=f.properties,ll=f.geometry.coordinates,url
 const XF={osm:new Map(),com:new Map(),eq:new Map(),note:new Map(),bike:new Map(),ux:new Map()},XL={},UA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};
 const pt=(lng,lat,p)=>({type:'Feature',geometry:{type:'Point',coordinates:[+lng,+lat]},properties:p});
 const xDraw=(()=>{const t={};return pre=>{if(t[pre])return;t[pre]=setTimeout(()=>{t[pre]=0;map.getSource(pre)?.setData({type:'FeatureCollection',features:[...XF[pre].values()]});srcLater()},300)}})();
-function xGrid(minZ,S,max){if(map.getZoom()<minZ)return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
+function xGrid(minZ,S,max,pre){if(map.getZoom()<minZ||!lit(pre))return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
  for(let y=Math.floor(b.getSouth()/S);y<=Math.floor(b.getNorth()/S);y++)for(let x=Math.floor(b.getWest()/S);x<=Math.floor(b.getEast()/S);x++)out.push([x*S,y*S]);
  const mid=q=>hav(c,[q[0]+S/2,q[1]+S/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,max)}
 function xQueue(pre,minZ,S,max,par,gap,run){const K=new Set();let Q=[],n=0,hold=0;
  const cell=async(x,y)=>{const k=x.toFixed(3)+','+y.toFixed(3);if(K.has(k))return;K.add(k);try{await run(x,y,S);xDraw(pre)}catch(e){K.delete(k);hold=Date.now()+3e4}};
  const pump=()=>{while(n<par&&Q.length&&Date.now()>hold){const[x,y]=Q.shift();n++;cell(x,y).finally(()=>setTimeout(()=>{n--;pump()},gap))}};
- const go=()=>{Q=xGrid(minZ,S,max).filter(([x,y])=>!K.has(x.toFixed(3)+','+y.toFixed(3)));pump()};map.on('load',go);map.on('moveend',go)}
+ const go=()=>{Q=xGrid(minZ,S,max,pre).filter(([x,y])=>!K.has(x.toFixed(3)+','+y.toFixed(3)));pump()};map.on('load',go);map.on('moveend',go)}
 function xLayer(pre,j,dot,icon,minDot,minIcon,label){XL[pre]=[pre+'-dots',pre+'-icons'];
  map.on('load',()=>{map.addSource(pre,{type:'geojson',data:empty()});
   map.addLayer({id:pre+'-dots',type:'circle',source:pre,minzoom:minDot,maxzoom:minIcon,paint:{'circle-radius':dot.r||['interpolate',['linear'],['zoom'],minDot,2.4,minIcon,4.2],'circle-color':dot.c,'circle-opacity':dot.o??1,'circle-stroke-color':'#05080f','circle-stroke-width':1.3}});
@@ -669,7 +676,7 @@ async function selectCom(f){const p=f.properties,ll=f.geometry.coordinates,key='
 /* USGS earthquakes, every magnitude, past 7 days, worldwide, refreshed every 5 minutes */
 async function eqLoad(){try{const j=await (await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson')).json();XF.eq.clear();
  for(const q of j.features||[]){const g=q.geometry?.coordinates,p=q.properties||{};if(!g||!isFinite(g[0]))continue;XF.eq.set(q.id,pt(g[0],g[1],{id:q.id,mag:+(p.mag??0),name:p.place||p.title||'Earthquake',t:p.time||0,dep:+(g[2]??0),url:p.url||'',felt:p.felt||0,ts:p.tsunami||0}))}xDraw('eq')}catch(e){}}
-map.on('load',()=>{eqLoad();setInterval(()=>{if(!document.hidden)eqLoad()},3e5)});
+map.on('load',()=>{if(lit('eq'))eqLoad();setInterval(()=>{if(!document.hidden&&lit('eq'))eqLoad()},3e5)});map.on('moveend',()=>{if(lit('eq')&&!XF.eq.size)eqLoad()});
 xLayer('eq',6,{c:['interpolate',['linear'],['get','mag'],1,'#ffcf8a',3,'#ff8a3d',5,'#ff3b2f'],o:.85,r:['interpolate',['linear'],['get','mag'],0,2,3,4.5,5,9,7,16]},null,0,24);
 const ago=t=>{const s=(Date.now()-t)/1e3;return s<3600?`${Math.max(1,Math.round(s/60))} min ago`:s<86400?`${Math.round(s/3600)} h ago`:`${Math.round(s/86400)} days ago`};
 function selectEq(f){const p=f.properties;xCard('eq|'+p.id,f.geometry.coordinates,p.name,'M'+p.mag.toFixed(1),'#ff8a3d',ago(p.t)+' · '+new Date(p.t).toLocaleString(),[`${p.dep.toFixed(1)} km deep`,p.felt?`${p.felt} people reported feeling it`:'',p.ts?'Tsunami flag set by USGS':''],p.url,'USGS event page')}
@@ -688,7 +695,7 @@ async function gbSys(s){const[id,name,,w,so,e,n,info,status]=s;GBK.set(id,1);
  try{const[a,b]=await Promise.all([fetch(info).then(r=>r.json()),status?fetch(status).then(r=>r.json()).catch(()=>null):null]);const st=new Map(((b&&b.data&&b.data.stations)||[]).map(x=>[x.station_id,x]));
   for(const o of (a.data&&a.data.stations)||[]){if(!isFinite(o.lat)||!isFinite(o.lon))continue;const v=st.get(o.station_id)||{},nm=Array.isArray(o.name)?(o.name.find(x=>/^en/.test(x.language))||o.name[0]||{}).text:o.name;
    XF.bike.set(id+'|'+o.station_id,pt(o.lon,o.lat,{id:id+'|'+o.station_id,name:nm||'Dock',sys:name,cap:o.capacity??'',bikes:v.num_bikes_available??v.num_vehicles_available??'',docks:v.num_docks_available??'',live:b?1:0,on:gbOK(v)?1:0,ebikes:v.num_ebikes_available??''}))}xDraw('bike')}catch(e){}}
-async function gbGo(){if(map.getZoom()<11)return;if(!GB){try{GB=(await (await fetch('gbfs-systems.json')).json()).systems}catch(e){GB=[];return}}
+async function gbGo(){if(map.getZoom()<11||!lit('bike'))return;if(!GB){try{GB=(await (await fetch('gbfs-systems.json')).json()).systems}catch(e){GB=[];return}}
  const b=map.getBounds(),W=b.getWest()-.05,E=b.getEast()+.05,S=b.getSouth()-.05,N=b.getNorth()+.05;
  GB.filter(s=>!GBK.has(s[0])&&s[3]<=E&&s[5]>=W&&s[4]<=N&&s[6]>=S).slice(0,6).forEach(gbSys)}
 map.on('load',gbGo);map.on('moveend',gbGo);
@@ -718,6 +725,37 @@ function selectUx(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[]
  xCard('ux|'+p.id,f.geometry.coordinates,p.name,UXK[k][0],UXK[k][1],sub,[p.old?'Formerly '+p.old:'',yrs,p.desc,p.acc==='private'||p.acc==='no'?'Marked no public access on OpenStreetMap':'Most sites are private land. Check before you go in.'],
   w?`https://${w[1]}.wikipedia.org/wiki/${encodeURIComponent(w[2].replace(/ /g,'_'))}`:`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,w?'Wikipedia':'OpenStreetMap')}
 
+/* ---------- submenus: the types inside each rail entry, in a dropdown at the top of the drawer ---------- */
+const dd=document.getElementById('dd'),ddb=document.getElementById('ddb'),subKey=i=>isSrc(i)?srcOf(i).pre:'c'+i;
+function defSub(id,rows,o){const st=SUBST[id]||{};SUB[id]={rows,on:o.on||rows.map(r=>st[r[2]]!==false),ix:new Map(rows.map((r,j)=>[r[2],j])),...o}}
+function subSave(id){const S=SUB[id];if(S.save)return S.save();const o={};S.rows.forEach((r,j)=>{if(!S.on[j])o[r[2]]=false});SUBST[id]=o;try{localStorage.setItem('gtamap:subs',JSON.stringify(SUBST))}catch(e){}}
+function poiOk(i,o){const S=SUB['c'+i];if(!S)return true;const j=S.ix.get(o.sub),k=S.ix.get(o.cls);return(j===undefined||S.on[j])&&(k===undefined||S.on[k])}
+function shown(C){const S=SUB[C.pre],a=C.items();return S&&S.p?a.filter(f=>S.on[S.ix.get(f.properties[S.p])]!==false):a}
+function subApply(id){const S=SUB[id];if(id[0]==='c'&&!S.p){applyFilter();return}if(S.apply)return S.apply();const C=SRC.find(C=>C.pre===id),keep=['literal',S.rows.filter((r,j)=>S.on[j]).map(r=>r[2])];
+ for(const l of C.layers)if(map.getLayer(l))map.setFilter(l,['in',['get',S.p],keep])}
+CATS.forEach((C,i)=>{if(C.k.length)defSub('c'+i,C.k.map(k=>[pretty(k),C.c,k]),{})});
+defSub('wiki',WSC.map((c,i)=>[c[0],WCOL[i],i]),{p:'sc',on:WON,cols:WCOL,tint:(i,c)=>wkTint(i,c),save:wkSave,apply:()=>{wkStyle();if(sel&&String(sel.key).startsWith('wiki|')&&!WON[WF.get(+sel.key.slice(5))?.properties.sc])closeCard()},all:()=>[...WF.values()]});
+defSub('nat',NAT.map((n,i)=>[n[1],n[2],i]),{p:'ti',all:()=>[...NF.values()]});
+defSub('osm',OSMK.map((k,i)=>[k[0],k[1],i]),{p:'w',all:()=>[...XF.osm.values()]});
+defSub('ux',UXK.map((k,i)=>[k[0],k[1],i]),{p:'k',all:()=>[...XF.ux.values()]});
+defSub('hood',[...HC.map((h,i)=>[h[0],h[1],i]),['Other','#9aa6c4',-1]],{p:'hc',all:()=>HOODF});
+map.on('load',()=>{SRC.forEach((C,j)=>{if(!SON[j])C.layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility','none'))});for(const id in SUB)if(id[0]!=='c'&&id!=='wiki')subApply(id);applyFilter()});
+function subSet(i,js,v){const id=subKey(i),S=SUB[id];for(const j of js)S.on[j]=v;if(v&&!isOn(i))setOn(i,true);subSave(id);subApply(id);
+ msub.querySelectorAll('.sr button').forEach((b,j)=>b.setAttribute('aria-pressed',S.on[j]));srcLater();refresh();fillMenu()}
+function ddShow(i){const S=SUB[subKey(i)];dd.hidden=!S;if(!S)return;
+ const all=document.createElement('div');all.className='all';for(const[t,v]of[['All on',true],['All off',false]]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>subSet(i,S.rows.map((r,j)=>j),v);all.append(b)}
+ msub.replaceChildren(all,...S.rows.map((r,j)=>{const row=document.createElement('div'),bt=document.createElement('button'),t=document.createElement('span');row.className='sr';
+  if(S.tint){const inp=document.createElement('input');inp.type='color';inp.value=S.cols[j];inp.setAttribute('aria-label','Colour for '+r[0]);inp.oninput=()=>S.tint(j,inp.value);row.append(inp)}
+  else{const sw=document.createElement('i');sw.style.background=r[1];row.append(sw)}
+  bt.type='button';bt.setAttribute('aria-pressed',S.on[j]);t.textContent=r[0];bt.append(t,document.createElement('em'));bt.onclick=()=>subSet(i,[j],!S.on[j]);row.append(bt);return row}));
+ ddCount()}
+function ddCount(){if(openCat<0||dd.hidden)return;const id=subKey(openCat),S=SUB[id],b=map.getBounds(),n=S.rows.map(()=>0);
+ if(S.all){for(const f of S.all())if(b.contains(f.geometry.coordinates)){const j=S.ix.get(f.properties[S.p]);if(j!==undefined)n[j]++}}
+ else{const seen=new Set();for(const o of loaded())if(o.cat===openCat&&(UNNAMED||o.named)&&!seen.has(o.key)&&b.contains(o.ll)){seen.add(o.key);const j=S.ix.get(o.sub)??S.ix.get(o.cls);if(j!==undefined)n[j]++}}
+ msub.querySelectorAll('.sr em').forEach((e,j)=>e.textContent=n[j].toLocaleString());
+ document.getElementById('ddn').textContent=`${S.on.filter(Boolean).length} of ${S.rows.length} on`}
+ddb.onclick=()=>{const o=ddb.getAttribute('aria-expanded')!=='true';ddb.setAttribute('aria-expanded',o);msub.hidden=!o};
+
 /* ---------- where it is: street address from Photon, direction from you ---------- */
 const ADR=new Map(),ca=document.getElementById('ca');let adrN=0;
 const compass=(a,b)=>{const t=Math.PI/180,y=Math.sin((b[0]-a[0])*t)*Math.cos(b[1]*t),x=Math.cos(a[1]*t)*Math.sin(b[1]*t)-Math.sin(a[1]*t)*Math.cos(b[1]*t)*Math.cos((b[0]-a[0])*t);return['N','NE','E','SE','S','SW','W','NW'][Math.round(((Math.atan2(y,x)/t)+360)%360/45)%8]};
@@ -730,7 +768,7 @@ async function addr(ll){const my=++adrN,k=ll[0].toFixed(5)+','+ll[1].toFixed(5);
 
 /* ---------- wplace: crowd pixel art painted over the world (backend.wplace.live, zoom 11 grid, 1000 px tiles).
    The tiles can't be read cross-origin, so they're laid over the map as plain images, not drawn by MapLibre. ---------- */
-const WPZ=11,WPN=2**WPZ,wpBox=document.createElement('div'),wpImg=new Map();let wpOn=true;
+const WPZ=11,WPN=2**WPZ,wpBox=document.createElement('div'),wpImg=new Map();let wpOn=lit('wp');
 wpBox.className='wp';map.getCanvasContainer().append(wpBox);
 const wpLL=(x,y)=>{const n=Math.PI*(1-2*y/WPN);return[x/WPN*360-180,Math.atan(Math.sinh(n))*180/Math.PI]};
 function wpDraw(){const show=wpOn&&map.getZoom()>=9&&map.getPitch()<1;wpBox.hidden=!show;if(!show)return;
