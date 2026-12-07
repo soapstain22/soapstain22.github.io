@@ -151,23 +151,36 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 #msub button em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
 #msub button[aria-pressed=false]{color:#56607d;text-decoration:line-through}
 #msub .sr:has(button[aria-pressed=false]) input{opacity:.35}
-#tt{display:flex;flex-direction:column;min-height:0;max-height:52vh;border-bottom:1px solid rgba(255,255,255,.08)}
-#ttf{padding:8px 16px 4px;display:flex;flex-direction:column;gap:4px}
-#ttf .or{font:14px/1 var(--d);text-transform:uppercase;color:#5d6785;padding:2px 0}
-#ttf .fr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px 8px 6px 10px;box-shadow:inset 3px 0 0 var(--fc);cursor:pointer}
-#ttf .fr.act{background:rgba(255,255,255,.07)}
-#ttf .and{font:12px var(--t);color:#5d6785}
-#ttf .cd{display:inline-flex;align-items:center;height:26px;background:var(--fc);color:#0a0f1c;font:600 13px var(--t)}
-#ttf .cd.neg{background:transparent;color:var(--fc);box-shadow:inset 0 0 0 2px var(--fc)}
-#ttf .cd b{padding:0 6px 0 8px;font-weight:600;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ttf .cd i{width:22px;height:26px;display:grid;place-items:center;font-style:normal;opacity:.7}
-#ttf .cd i:hover{opacity:1}
-#ttf .hint{font:13px var(--t);color:var(--mute)}
-#ttf .fx{margin-left:auto;font:13px var(--t);color:var(--mute)}
-#ttf .fx:hover{color:var(--ink)}
+#tt{display:flex;flex-direction:column;min-height:0;max-height:72vh;border-bottom:1px solid rgba(255,255,255,.08)}
+#ttx{padding:8px 12px 2px;overflow-y:auto;max-height:38vh;overscroll-behavior:contain}
+#tts{margin:0 16px 4px;font:13px var(--t);color:#ffb347}
+.tg{margin:4px 0;padding:4px 6px 6px 10px;box-shadow:inset 3px 0 0 var(--fc);background:rgba(255,255,255,.025)}
+.tg.tgt{background:rgba(255,255,255,.075)}
+.tg.over{background:color-mix(in srgb,var(--fc) 24%,transparent)}
+.th{display:flex;align-items:center;gap:12px;min-height:30px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.th .op{font:16px/1 var(--d);text-transform:uppercase;color:var(--fc)}
+.th .op:hover{text-decoration:underline}
+.th .ad,.th .rm{font:13px var(--t);color:var(--mute)}
+.th .rm{margin-left:auto}
+.th .ad:hover,.th .rm:hover{color:var(--ink)}
+.tb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-height:28px}
+.tb>.tg{flex:1 1 100%}
+.tb .j{font:12px var(--t);color:#5d6785}
+.tb .hint{font:13px var(--t);color:var(--mute)}
+.cd{display:inline-flex;align-items:center;height:28px;max-width:100%;background:var(--fc);color:#0a0f1c;font:600 13px var(--t)}
+.cd.neg{background:transparent;color:var(--fc);box-shadow:inset 0 0 0 2px var(--fc)}
+.cd b{padding:0 4px 0 8px;font-weight:600;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.cd .md{height:28px;padding:0 5px;font:700 13px var(--t);color:inherit;opacity:.75}
+.cd .md:hover{opacity:1;text-decoration:underline}
+.cd .v{padding-right:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.cd input{height:22px;margin:0 2px;padding:0 4px;border:0;background:#0a0f1c;color:var(--fc);font:600 13px ui-monospace,Menlo,monospace}
+.cd input.bad{color:#ff5f57;text-decoration:underline wavy}
+.cd .rm{width:22px;height:28px;font:15px var(--t);color:inherit;opacity:.6}
+.cd .rm:hover{opacity:1}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;padding:5px 9px;background:var(--fc,#9b8cff);color:#0a0f1c;font:600 13px var(--t);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+.menu.wide{width:480px}
 #ttb{display:flex;gap:10px;padding:6px 16px 8px}
-#ttb button{flex:none;height:34px;padding:0 10px;font:16px/1 var(--d);text-transform:uppercase;color:var(--mute);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
-#ttb button:hover{color:var(--ink)}
 #ttq{flex:1;min-width:0;height:34px;padding:0 10px;background:#0c1222;border:0;color:var(--ink);font:500 14px var(--t)}
 #ttk{list-style:none;margin:0;padding:0 0 8px;overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
 #ttk ul{list-style:none;margin:0;padding:0 0 4px 26px}
@@ -176,14 +189,14 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 #ttk .tw{flex:none;width:22px;height:30px;display:grid;place-items:center;color:var(--mute)}
 #ttk .tw svg{width:12px;height:12px;fill:currentColor;transition:transform .12s}
 #ttk .tw[aria-expanded=true] svg{transform:rotate(90deg)}
-#ttk .ta{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;text-align:left;font:500 14px var(--t);color:var(--ink)}
+#ttk .ta{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;text-align:left;font:500 14px var(--t);color:var(--ink);cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #ttk .ta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ttk .ta small{font:12px var(--t);color:#5d6785;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ttk .ta em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-#ttk .ta:hover span{color:var(--fc,#fff);text-decoration:underline}
+#ttk .ta:hover span{text-decoration:underline}
 #ttk .more{padding:4px 16px 4px 30px;font:14px/1 var(--d);text-transform:uppercase;color:var(--mute)}
 #ttk .more:hover{color:var(--ink)}
-#ttk .msg{padding:8px 16px;font:13px var(--t);color:var(--mute)}
+#ttk .tmsg{padding:8px 16px;font:13px var(--t);color:var(--mute)}
 #ml{list-style:none;margin:0;padding:4px 0;overflow-y:auto;flex:1;overscroll-behavior:contain}
 #ml.off{opacity:.45}
 #ml .grp{padding:16px 16px 6px;font:17px/1 var(--d);color:var(--mute)}
@@ -207,7 +220,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
  .top{padding-left:calc(48px + 16px)}
  .rail{padding-top:150px}
  .status{left:64px}
- .menu{left:48px;right:0;width:auto;padding-top:136px}
+ .menu,.menu.wide{left:48px;right:0;width:auto;padding-top:136px}
  .menu::after{display:none}
  .card{left:0;right:0;top:auto;bottom:0;width:auto;padding-bottom:max(20px,env(safe-area-inset-bottom));z-index:8;box-shadow:0 -1px 0 rgba(255,255,255,.08)}
  .card h2{font-size:34px}
@@ -238,7 +251,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
    <button class="un" id="un" aria-pressed="false"><i></i>Include places with no name</button>
   </div>
   <div id="dd" hidden><button id="ddb" type="button" aria-expanded="false" aria-controls="msub">Types<em id="ddn"></em><svg viewBox="0 0 24 24"><path d="M5 8.5h14L12 16z"/></svg></button><div id="msub" hidden></div></div>
-  <div id="tt" hidden><div id="ttf"></div><div id="ttb"><button id="ttn" type="button">New filter</button><input id="ttq" type="search" autocomplete="off" placeholder="Find a key, or key=value" aria-label="Find an OpenStreetMap key or tag"></div><ul id="ttk"></ul></div>
+  <div id="tt" hidden><div id="ttx"></div><p id="tts" hidden></p><div id="ttb"><input id="ttq" type="search" autocomplete="off" placeholder="Find a key, or type key=value, key~regex, !key" aria-label="Find an OpenStreetMap key or tag"></div><ul id="ttk"></ul></div>
   <ul id="ml"></ul>
  </section>
  <div class="status" id="status"></div>
@@ -431,7 +444,7 @@ function fillMenu(){if(openCat<0)return;const i=openCat,src=isSrc(i),C=src?srcOf
  if(!items.length){const li=document.createElement('li');li.className='grp';const pre=src?C.pre:'',mz=pre==='tt'?13:XZ[pre];li.textContent=src&&mz&&map.getZoom()<mz?`Zoom in closer to load these (zoom ${mz}+).`:src&&XS[pre]?`${XS[pre]}. Retrying in 30 s.`:src&&!SON[i-NC]?'Switched off. Press Show.':'Nothing here yet. Zoom in or pan.';f.append(li)}
  ml.replaceChildren(f);markRow();ddCount()}
 function markRow(){rowOf.forEach((b,k)=>b.classList.toggle('on',!!sel&&sel.key===k))}
-function openMenu(i){openCat=i;unb.hidden=isSrc(i);ddShow(i);ttEl.hidden=!(isSrc(i)&&srcOf(i).pre==='tt');if(!ttEl.hidden)ttRender();const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
+function openMenu(i){openCat=i;unb.hidden=isSrc(i);ddShow(i);ttEl.hidden=!(isSrc(i)&&srcOf(i).pre==='tt');menu.classList.toggle('wide',!ttEl.hidden);if(!ttEl.hidden)ttRender();const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
  mshow.setAttribute('aria-pressed',on);mhide.setAttribute('aria-pressed',!on);ml.classList.toggle('off',!on);fillMenu();ml.scrollTop=0;
  rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded',+b.dataset.i===i));menu.hidden=false;if(narrow.matches&&!card.hidden)closeCard()}
 function closeMenu(){openCat=-1;menu.hidden=true;rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded','false'))}
@@ -773,68 +786,123 @@ function selectUx(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[]
  xCard('ux|'+p.id,f.geometry.coordinates,p.name,UXK[k][0],UXK[k][1],sub,[p.g.includes('=')?p.g+', '+p.v:p.g+'='+p.v,p.old?'Formerly '+p.old:'',yrs,p.desc,p.acc==='private'||p.acc==='no'?'Marked no public access on OpenStreetMap':'Most sites are private land. Check before you go in.'],
   w?`https://${w[1]}.wikipedia.org/wiki/${encodeURIComponent(w[2].replace(/ /g,'_'))}`:`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,w?'Wikipedia':'OpenStreetMap')}
 
-/* ---------- Tag tree: every OpenStreetMap key and value from taginfo, combined into filters and fetched through Overpass ----------
-   A filter is a list of conditions that must all match (key=value, key=*, or their negation). Filters are shown together, each in its own colour. */
+/* ---------- Tag tree: every OpenStreetMap key and value from taginfo, dragged into a boolean expression, fetched through Overpass ----------
+   The expression is a tree of groups (all of / any of / none of / not all of) holding tag conditions (exists, missing, =, ≠, regex ~, !~).
+   It is rewritten into OR-of-AND form: one Overpass statement per AND. Top-level branches of an "any of" root each get a colour. */
 const TTC=['#9b8cff','#ff9a62','#5fd3ff','#c8d64a','#ff7ac2','#ffd36b','#5ff0a0','#ff5f57'],TTG='M3 3h8.2L21 12.8 12.8 21 3 11.2zm4.5 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',TI='https://taginfo.openstreetmap.org/api/4/';
-const ttEl=document.getElementById('tt'),ttf=document.getElementById('ttf'),ttk=document.getElementById('ttk'),ttq=document.getElementById('ttq'),cnum=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1});
-let TT=[[]],ttA=0;try{const o=JSON.parse(localStorage.getItem('gtamap:tt'));if(Array.isArray(o)&&o.length)TT=o}catch(e){}
-const ttLabel=c=>c.v==='*'?(c.n?'no '+c.k:c.k+'=*'):c.k+(c.n?'≠':'=')+c.v,oq=v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
-const ttCond=c=>c.v==='*'?(c.n?`[!${oq(c.k)}]`:`[${oq(c.k)}]`):`[${oq(c.k)}${c.n?'!=':'='}${oq(c.v)}]`;
-const ttLive=()=>TT.map((f,i)=>[f,i]).filter(([f])=>f.some(c=>!c.n));
-const ttHit=(f,t)=>f.every(c=>{const has=c.v==='*'?c.k in t:t[c.k]===c.v;return c.n?!has:has});
-const ttSig=()=>JSON.stringify(ttLive().map(([f])=>f));
-function ttChanged(){try{localStorage.setItem('gtamap:tt',JSON.stringify(TT))}catch(e){}ttRender();clearTimeout(ttT);ttT=setTimeout(()=>{if(ttSig()!==ttS){ttS=ttSig();TTK.clear();ttQ=[];XF.tt.clear();xDraw('tt');if(sel&&String(sel.key).startsWith('tt|'))closeCard()}ttGo()},500)}
-function ttAdd(k,v){const f=TT[ttA]||(TT[ttA]=[]);if(!f.some(c=>c.k===k&&c.v===v))f.push({k,v,n:0});const j=SRC.findIndex(C=>C.pre==='tt')+NC;if(!isOn(j))setOn(j,true);ttChanged()}
-function ttRender(){ttf.replaceChildren();if(ttA>=TT.length)ttA=TT.length-1;
- TT.forEach((f,i)=>{if(i){const o=document.createElement('div');o.className='or';o.textContent='or';ttf.append(o)}
-  const r=document.createElement('div');r.className='fr'+(i===ttA?' act':'');r.style.setProperty('--fc',TTC[i%TTC.length]);r.onclick=()=>{ttA=i;ttRender()};
-  f.forEach((c,j)=>{if(j){const a=document.createElement('span');a.className='and';a.textContent='and';r.append(a)}
-   const d=document.createElement('span'),b=document.createElement('b'),x=document.createElement('i');d.className='cd'+(c.n?' neg':'');b.textContent=ttLabel(c);b.title='Click to switch between has and has not';
-   b.onclick=e=>{e.stopPropagation();c.n=c.n?0:1;ttChanged()};x.textContent='×';x.title='Remove';x.onclick=e=>{e.stopPropagation();f.splice(j,1);ttChanged()};d.append(b,x);r.append(d)});
-  if(!f.length){const h=document.createElement('span');h.className='hint';h.textContent=i===ttA?'Pick keys or values below':'Empty filter';r.append(h)}
-  else if(!f.some(c=>!c.n)){const h=document.createElement('span');h.className='hint';h.textContent='Needs one condition that is not negated';r.append(h)}
-  if(TT.length>1||f.length){const x=document.createElement('button');x.type='button';x.className='fx';x.textContent='Remove filter';x.onclick=e=>{e.stopPropagation();TT.splice(i,1);if(!TT.length)TT=[[]];ttA=Math.min(ttA,TT.length-1);ttChanged()};r.append(x)}
-  ttf.append(r)});
- ttk.style.setProperty('--fc',TTC[ttA%TTC.length]);if(!ttk.childElementCount)ttKeys()}
-document.getElementById('ttn').onclick=()=>{if(TT[TT.length-1].length)TT.push([]);ttA=TT.length-1;ttRender()};
+const ttEl=document.getElementById('tt'),ttx=document.getElementById('ttx'),tts=document.getElementById('tts'),ttk=document.getElementById('ttk'),ttq=document.getElementById('ttq'),cnum=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1});
+const grp=(op='and',items=[])=>({op,not:0,items}),isG=n=>!!(n&&n.items),NEG={'=':'!=','!=':'=','~':'!~','!~':'~'};
+let TT=grp('or',[grp('and')]);
+try{const o=JSON.parse(localStorage.getItem('gtamap:tt2'));if(isG(o))TT=o;else{const old=JSON.parse(localStorage.getItem('gtamap:tt'));if(Array.isArray(old)&&old.some(f=>f.length))TT=grp('or',old.map(f=>grp('and',f.map(c=>({k:c.k,v:c.v,m:c.n?'!=':'='})))))}}catch(e){}
+let ttTarget=TT.items.find(isG)||TT;
+const inTree=(n,x)=>n===x||(isG(n)&&n.items.some(c=>inTree(c,x)));
+const opName=g=>g.not?(g.op==='and'?'Not all of':'None of'):(g.op==='and'?'All of':'Any of');
+const cycleOp=g=>{if(!g.not&&g.op==='and')g.op='or';else if(!g.not)g.not=1;else if(g.op==='or')g.op='and';else g.not=0};
+const mSym=c=>c.v==='*'?(c.m==='='?'exists':'missing'):{'=':'=','!=':'≠','~':'~','!~':'!~'}[c.m];
+const leafText=c=>c.v==='*'?(c.m==='='?c.k+'=*':'no '+c.k):c.k+(c.m==='~'||c.m==='!~'?' '+c.m+' ':mSym(c))+c.v;
+const exprText=n=>isG(n)?opName(n)+' ('+n.items.map(exprText).join(', ')+')':leafText(n);
+const oq=v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+const ttCond=c=>c.v==='*'?(c.m==='='?`[${oq(c.k)}]`:`[!${oq(c.k)}]`):`[${oq(c.k)}${c.m}${oq(c.v)}]`;
+function nrm(n,f){if(!isG(n))return f?{...n,m:NEG[n.m]}:n;const ff=f^(n.not?1:0),items=n.items.map(c=>nrm(c,ff)).filter(Boolean);return items.length?{op:ff?(n.op==='and'?'or':'and'):n.op,items}:null}
+function dnf(n){if(!isG(n))return[[n]];const parts=n.items.map(dnf);if(n.op==='or'){const o=parts.flat();if(o.length>64)throw 0;return o}
+ let acc=[[]];for(const p of parts){const nx=[];for(const a of acc)for(const b of p){nx.push([...a,...b]);if(nx.length>64)throw 0}acc=nx}return acc}
+const RX=new Map(),rx=v=>{if(!RX.has(v)){let r=null;try{r=new RegExp(v)}catch(e){}RX.set(v,r)}return RX.get(v)};
+function ttEval(n,t){if(!isG(n)){const has=n.k in t;let r;if(n.v==='*')r=has;else if(n.m==='~'||n.m==='!~'){const re=rx(n.v);r=!!re&&has&&re.test(t[n.k])}else r=t[n.k]===n.v;return n.m==='!='||n.m==='!~'?!r:r}
+ const it=n.items.filter(c=>!isG(c)||c.items.length);if(!it.length)return true;const r=n.op==='and'?it.every(c=>ttEval(c,t)):it.some(c=>ttEval(c,t));return n.not?!r:r}
+const ttBranches=()=>!TT.not&&TT.op==='or'?TT.items:[TT];
+function ttPlan(){const st=new Set();let over=0,bad=0,badRx=0;
+ ttBranches().forEach(b=>{const n=nrm(b,0);if(!n)return;let d;try{d=dnf(n)}catch(e){over=1;return}
+  for(const c of d){if(c.some(l=>(l.m==='~'||l.m==='!~')&&!rx(l.v)))badRx=1;else if(c.some(l=>l.m==='='||l.m==='~'))st.add('nwr'+c.map(ttCond).join(''));else bad=1}});
+ if(st.size>64)over=1;return{st:over?[]:[...st],over,bad,badRx}}
+const ttSig=()=>JSON.stringify(ttPlan().st);
+function ttChanged(){try{localStorage.setItem('gtamap:tt2',JSON.stringify(TT))}catch(e){}ttRender();clearTimeout(ttT);ttT=setTimeout(()=>{if(ttSig()!==ttS){ttS=ttSig();TTK.clear();ttQ=[];XF.tt.clear();xDraw('tt');if(sel&&String(sel.key).startsWith('tt|'))closeCard()}ttGo()},500)}
+function ttAdd(k,v,m='='){if(!inTree(TT,ttTarget))ttTarget=TT.items.find(isG)||TT;ttTarget.items.push({k,v,m});ttOnSrc();ttChanged()}
+function ttOnSrc(){const j=SRC.findIndex(C=>C.pre==='tt')+NC;if(!isOn(j))setOn(j,true)}
+/* builder */
+const NODE=new WeakMap();
+function ttRender(){ttx.replaceChildren(gEl(TT,null,'#8e97b2'));const p=ttPlan();
+ tts.textContent=p.over?'Too many combinations for Overpass (over 64 after expanding). Use fewer nested "any of" groups.':p.badRx?'One regex does not parse.':p.bad?'Some branches only have negated conditions, so they are skipped. Add one tag that must be there.':'';tts.hidden=!tts.textContent;
+ if(!ttk.childElementCount)ttKeys()}
+function gEl(g,parent,col){const box=document.createElement('div'),head=document.createElement('div'),body=document.createElement('div'),op=document.createElement('button');NODE.set(box,{g});
+ box.className='tg'+(g===ttTarget?' tgt':'');box.style.setProperty('--fc',col);head.className='th';body.className='tb';
+ op.type='button';op.className='op';op.textContent=opName(g);op.title='Switch between all of, any of, none of, not all of';op.onclick=e=>{e.stopPropagation();cycleOp(g);ttChanged()};head.append(op);
+ const add=document.createElement('button');add.type='button';add.className='ad';add.textContent='Add group';add.onclick=e=>{e.stopPropagation();const n=grp(g.op==='and'?'or':'and');g.items.push(n);ttTarget=n;ttChanged()};head.append(add);
+ if(parent){const x=document.createElement('button');x.type='button';x.className='rm';x.textContent='Remove';x.onclick=e=>{e.stopPropagation();parent.items.splice(parent.items.indexOf(g),1);ttChanged()};head.append(x);dragable(op.parentNode,()=>({node:g,from:parent,label:opName(g)+' group'}))}
+ box.onclick=e=>{if(e.target.closest('button,input'))return;e.stopPropagation();ttTarget=g;ttRender()};
+ const word=g.op==='and'?(g.not?'and':'and'):'or';
+ g.items.forEach((c,i)=>{if(i){const j=document.createElement('span');j.className='j';j.textContent=word;body.append(j)}
+  const cc=g===TT&&!TT.not&&TT.op==='or'?TTC[i%TTC.length]:col;if(isG(c))body.append(gEl(c,g,cc));else{const l=leafEl(c,g);l.style.setProperty('--fc',cc);body.append(l)}});
+ if(!g.items.length){const h=document.createElement('span');h.className='hint';h.textContent=g===ttTarget?'Drag tags here, or tap one in the list below':'Empty group. Tap to fill it';body.append(h)}
+ box.append(head,body);return box}
+function leafEl(c,g){const d=document.createElement('span'),b=document.createElement('b'),md=document.createElement('button'),x=document.createElement('button');NODE.set(d,{c,g});
+ d.className='cd'+(c.m==='!='||c.m==='!~'?' neg':'');b.textContent=c.k;b.title='Drag to move';
+ md.type='button';md.className='md';md.textContent=mSym(c);md.title='Change the condition';
+ md.onclick=e=>{e.stopPropagation();if(c.v==='*')c.m=NEG[c.m];else{c.m={'=':'!=','!=':'~','~':'!~','!~':'='}[c.m]}ttChanged()};d.append(b,md);
+ if(c.v!=='*'){if(c.m==='~'||c.m==='!~'){const inp=document.createElement('input');inp.value=c.v;inp.size=Math.max(4,Math.min(18,c.v.length));inp.setAttribute('aria-label','Regular expression for '+c.k);inp.spellcheck=false;
+   inp.onclick=e=>e.stopPropagation();inp.onchange=()=>{c.v=inp.value||'.';ttChanged()};if(!rx(c.v))inp.classList.add('bad');d.append(inp)}
+  else{const v=document.createElement('span');v.className='v';v.textContent=c.v;d.append(v)}}
+ x.type='button';x.className='rm';x.textContent='×';x.setAttribute('aria-label','Remove '+leafText(c));x.onclick=e=>{e.stopPropagation();g.items.splice(g.items.indexOf(c),1);ttChanged()};d.append(x);
+ dragable(d,()=>({node:c,from:g,label:leafText(c)}));return d}
+/* drag and drop with pointer events: mouse drags after 5 px, touch after a 280 ms hold so the lists still scroll */
+let DR=null,ttNoClick=0;const ghost=document.createElement('div');ghost.className='ghost';ghost.hidden=true;document.body.append(ghost);
+function dragable(el,get){el.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('input,.md,.rm,.ad,.op,.tw'))return;const p={x:e.clientX,y:e.clientY,id:e.pointerId,get,on:false,t:0};DR=p;
+ if(e.pointerType!=='mouse')p.t=setTimeout(()=>{if(DR===p)dragOn(p,p.x,p.y)},280)})}
+function dragOn(p,x,y){p.on=true;p.d=p.get();ghost.textContent=p.d.label;ghost.hidden=false;document.body.classList.add('dragging');navigator.vibrate?.(10);dragMove(p,x,y)}
+function dragMove(p,x,y){p.x=x;p.y=y;ghost.style.transform=`translate(${x+10}px,${y+12}px)`;ttx.querySelectorAll('.over').forEach(e=>e.classList.remove('over'));p.over=null;
+ const hit=document.elementFromPoint(x,y),box=hit&&hit.closest('#ttx .tg');if(!box)return;const tg=NODE.get(box).g;
+ if(isG(p.d.node)&&inTree(p.d.node,tg))return;box.classList.add('over');ghost.style.setProperty('--fc',getComputedStyle(box).getPropertyValue('--fc'));
+ let idx=tg.items.length;const chip=hit.closest('#ttx .cd, #ttx .tg');if(chip&&chip!==box&&chip.parentNode.parentNode===box){const n=NODE.get(chip),it=n.c||n.g,r=chip.getBoundingClientRect();idx=tg.items.indexOf(it)+(x>r.left+r.width/2&&n.c?1:0)}
+ p.over={g:tg,idx}}
+function dragEnd(){ghost.hidden=true;document.body.classList.remove('dragging');ttx.querySelectorAll('.over').forEach(e=>e.classList.remove('over'))}
+function dragDrop(p){dragEnd();ttNoClick=Date.now();if(!p.over)return;const{node,from}=p.d;let{g,idx}=p.over;
+ if(from){const i=from.items.indexOf(node);if(i<0)return;from.items.splice(i,1);if(from===g&&i<idx)idx--}g.items.splice(idx,0,node);ttTarget=isG(node)?node:g;ttOnSrc();ttChanged()}
+addEventListener('pointermove',e=>{const p=DR;if(!p||e.pointerId!==p.id)return;if(!p.on){const d=Math.hypot(e.clientX-p.x,e.clientY-p.y);if(p.t){if(d>8){clearTimeout(p.t);DR=null}return}if(d<5)return;dragOn(p,e.clientX,e.clientY)}dragMove(p,e.clientX,e.clientY)});
+addEventListener('pointerup',e=>{const p=DR;if(!p||e.pointerId!==p.id)return;clearTimeout(p.t);DR=null;if(p.on){dragMove(p,e.clientX,e.clientY);dragDrop(p)}});
+addEventListener('pointercancel',e=>{const p=DR;if(!p)return;clearTimeout(p.t);DR=null;if(p.on)dragEnd()});
+addEventListener('touchmove',e=>{if(DR&&DR.on)e.preventDefault()},{passive:false});
+ttEl.addEventListener('contextmenu',e=>{if(e.target.closest('.ta,.cd,.th'))e.preventDefault()});
+/* taginfo tree */
 const TIC=new Map();async function ti(path){if(TIC.has(path))return TIC.get(path);const p=fetch(TI+path).then(r=>{if(!r.ok)throw 0;return r.json()});TIC.set(path,p);p.catch(()=>TIC.delete(path));return p}
 const chev='<svg viewBox="0 0 24 24"><path d="M8 4l9 8-9 8z"/></svg>';
-function ttMsg(ul,t){const li=document.createElement('li');li.className='msg';li.textContent=t;ul.append(li);return li}
-function ttRow(label,note,count,onAdd,onOpen){const li=document.createElement('li'),r=document.createElement('div'),a=document.createElement('button'),s=document.createElement('span'),e=document.createElement('em');r.className='tr';
+function ttMsg(ul,t){const li=document.createElement('li');li.className='tmsg';li.textContent=t;ul.append(li);return li}
+function ttRow(label,note,count,leaf,onOpen){const li=document.createElement('li'),r=document.createElement('div'),a=document.createElement('button'),s=document.createElement('span'),e=document.createElement('em');r.className='tr';
  if(onOpen){const w=document.createElement('button');w.type='button';w.className='tw';w.setAttribute('aria-expanded','false');w.setAttribute('aria-label','Show values of '+label);w.innerHTML=chev;w.onclick=()=>onOpen(li,w);r.append(w)}
  else{const sp=document.createElement('span');sp.className='tw';r.append(sp)}
- a.type='button';a.className='ta';s.textContent=label;e.textContent=cnum.format(count);a.append(s);if(note){const n=document.createElement('small');n.textContent=note;a.append(n)}a.append(e);a.onclick=onAdd;r.append(a);li.append(r);return li}
+ a.type='button';a.className='ta';s.textContent=label;e.textContent=count?cnum.format(count):'';a.append(s);if(note){const n=document.createElement('small');n.textContent=note;a.append(n)}a.append(e);
+ a.onclick=()=>{if(Date.now()-ttNoClick>400)ttAdd(leaf.k,leaf.v)};dragable(a,()=>({node:{k:leaf.k,v:leaf.v,m:'='},label:leafText({...leaf,m:'='})}));r.append(a);li.append(r);return li}
 async function ttKeys(q='',page=1,ul=ttk){if(page===1)ul.replaceChildren();const wait=ttMsg(ul,'Loading keys from taginfo');
- try{const j=await ti(`keys/all?page=${page}&rp=100&sortname=count_all&sortorder=desc${q?'&query='+encodeURIComponent(q):''}`);wait.remove();if(q!==ttq.value.trim().split('=')[0]&&ul===ttk&&!ttq.value.includes('='))return;
-  for(const k of j.data||[])ul.append(ttRow(k.key+'=*','',k.count_all,()=>ttAdd(k.key,'*'),(li,w)=>ttOpen(k.key,li,w)));
+ try{const j=await ti(`keys/all?page=${page}&rp=200&sortname=count_all&sortorder=desc${q?'&query='+encodeURIComponent(q):''}`);wait.remove();if(ul===ttk&&q!==ttq.value.trim()&&!ttq.value.includes('='))return;
+  for(const k of j.data||[])ul.append(ttRow(k.key+'=*','',k.count_all,{k:k.key,v:'*'},(li,w)=>ttOpen(k.key,li,w)));
   if(!j.data?.length&&page===1)ttMsg(ul,'No key matches');
-  if(page*100<j.total){const m=document.createElement('button');m.type='button';m.className='more';m.textContent=`More keys (${cnum.format(j.total-page*100)} left)`;m.onclick=()=>{m.remove();ttKeys(q,page+1,ul)};ul.append(m)}}
+  if(page*200<j.total){const m=document.createElement('button');m.type='button';m.className='more';m.textContent=`More keys (${cnum.format(j.total-page*200)} left)`;m.onclick=()=>{m.remove();ttKeys(q,page+1,ul)};ul.append(m)}}
  catch(e){wait.textContent='taginfo did not answer. Try again in a moment.'}}
 async function ttVals(key,q,page,ul){const wait=ttMsg(ul,'Loading values');
- try{const j=await ti(`key/values?key=${encodeURIComponent(key)}&page=${page}&rp=50&sortname=count_all&sortorder=desc${q?'&query='+encodeURIComponent(q):''}`);wait.remove();
-  for(const v of j.data||[])if(v.value!==null)ul.append(ttRow(v.value,v.description||'',v.count,()=>ttAdd(key,v.value)));
+ try{const j=await ti(`key/values?key=${encodeURIComponent(key)}&page=${page}&rp=100&sortname=count_all&sortorder=desc${q?'&query='+encodeURIComponent(q):''}`);wait.remove();
+  for(const v of j.data||[])if(v.value!==null)ul.append(ttRow(v.value,v.description||'',v.count,{k:key,v:v.value}));
   if(!j.data?.length&&page===1)ttMsg(ul,'No value matches');
-  if(page*50<j.total){const m=document.createElement('button');m.type='button';m.className='more';m.textContent=`More values (${cnum.format(j.total-page*50)} left)`;m.onclick=()=>{m.remove();ttVals(key,q,page+1,ul)};ul.append(m)}}
+  if(page*100<j.total){const m=document.createElement('button');m.type='button';m.className='more';m.textContent=`More values (${cnum.format(j.total-page*100)} left)`;m.onclick=()=>{m.remove();ttVals(key,q,page+1,ul)};ul.append(m)}}
  catch(e){wait.textContent='taginfo did not answer. Try again in a moment.'}}
 function ttOpen(key,li,w,q=''){let ul=li.querySelector('ul');if(ul){const o=ul.hidden;ul.hidden=!o;w.setAttribute('aria-expanded',o);return}ul=document.createElement('ul');li.append(ul);w.setAttribute('aria-expanded','true');ttVals(key,q,1,ul)}
-let ttqT=0;ttq.oninput=()=>{clearTimeout(ttqT);ttqT=setTimeout(()=>{const v=ttq.value.trim(),i=v.indexOf('=');
- if(i>0){const k=v.slice(0,i),q=v.slice(i+1);ttk.replaceChildren();const li=ttRow(k+'=*','',0,()=>ttAdd(k,'*'),(l,w)=>ttOpen(k,l,w));li.querySelector('em').textContent='';ttk.append(li);const w=li.querySelector('.tw');li.querySelector('ul')?.remove();const ul=document.createElement('ul');li.append(ul);w.setAttribute('aria-expanded','true');ttVals(k,q,1,ul)}
+let ttqT=0;ttq.oninput=()=>{clearTimeout(ttqT);ttqT=setTimeout(()=>{const v=ttq.value.trim(),i=v.search(/[=~]/);
+ if(i>0){const k=v.slice(0,i).replace(/!$/,''),q=v.slice(i+1);ttk.replaceChildren();const li=ttRow(k+'=*','',0,{k,v:'*'},(l,w)=>ttOpen(k,l,w));ttk.append(li);const w=li.querySelector('.tw'),ul=document.createElement('ul');li.append(ul);w.setAttribute('aria-expanded','true');if(v[i]==='=')ttVals(k,q,1,ul)}
  else ttKeys(v)},350)};
-ttq.onkeydown=e=>{if(e.key==='Enter'){const v=ttq.value.trim(),i=v.indexOf('=');if(i>0)ttAdd(v.slice(0,i),v.slice(i+1)||'*');else if(v)ttAdd(v,'*')}};
-/* Overpass: one 0.03 degree square at a time at zoom 13+, nearest first; a change of filters starts over */
+ttq.onkeydown=e=>{if(e.key!=='Enter')return;const v=ttq.value.trim(),m=v.match(/^(!)?([^=!~]+?)\s*(!=|!~|=|~)\s*(.*)$/);
+ if(m){const op=m[3],val=m[4];ttAdd(m[2],val&&val!=='*'?val:'*',val&&val!=='*'?op:(op[0]==='!'?'!=':'='))}else if(v.startsWith('!'))ttAdd(v.slice(1),'*','!=');else if(v)ttAdd(v,'*')};
+/* Overpass: one 0.03 degree square at a time at zoom 13+, nearest first; a change of expression starts over */
 const TTK=new Set();let ttQ=[],ttRun=0,ttHold=0,ttS=ttSig(),ttT=0;
-async function ttCell(x,y,S){const sig=ttS,k=sig+'|'+x.toFixed(3)+','+y.toFixed(3);if(TTK.has(k))return;TTK.add(k);const live=ttLive();if(!live.length)return;
- const q=`[out:json][timeout:25][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];(${live.map(([f])=>'nwr'+f.map(ttCond).join('')+';').join('')});out center tags qt 2000;`;
- let j;try{j=await ovp(q);XS.tt=''}catch(e){TTK.delete(k);XS.tt=e.message;ttHold=Date.now()+3e4;srcLater();return}if(sig!==ttS)return;
- for(const o of j.elements||[]){const id=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.tt.has(id)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},m=live.find(([f])=>ttHit(f,t));if(!m)continue;
-  const pos=m[0].find(c=>!c.n);XF.tt.set(id,pt(lng,lat,{id,fi:m[1],name:t.name||(pos.v==='*'?pos.k+'='+t[pos.k]:pos.k+'='+pos.v),tags:JSON.stringify(t)}))}xDraw('tt')}
+async function ttCell(x,y,S){const sig=ttS,k=sig+'|'+x.toFixed(3)+','+y.toFixed(3);if(TTK.has(k))return;TTK.add(k);const st=JSON.parse(sig);if(!st.length)return;
+ const q=`[out:json][timeout:25][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];(${st.join(';')};);out center tags qt 2000;`;
+ let j;try{j=await ovp(q);XS.tt=''}catch(e){TTK.delete(k);XS.tt=e.message;ttHold=Date.now()+3e4;srcLater();return}if(sig!==ttS)return;const br=ttBranches();
+ for(const o of j.elements||[]){const id=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.tt.has(id)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{};
+  const fi=br.findIndex(b=>ttEval(b,t));if(fi<0)continue;const lead=Object.keys(t).find(k=>k!=='name')||'';
+  XF.tt.set(id,pt(lng,lat,{id,fi,name:t.name||(lead?lead+'='+t[lead]:'Untagged'),tags:JSON.stringify(t)}))}xDraw('tt')}
 function ttPump(){if(ttRun||!ttQ.length||Date.now()<ttHold)return;const[x,y]=ttQ.shift();ttRun=1;ttCell(x,y,.03).finally(()=>setTimeout(()=>{ttRun=0;ttPump()},1000))}
-function ttGo(){if(!ttLive().length)return;ttQ=xGrid(13,.03,9,'tt').filter(([x,y])=>!TTK.has(ttS+'|'+x.toFixed(3)+','+y.toFixed(3)));ttPump()}
+function ttGo(){if(ttS==='[]')return;ttQ=xGrid(13,.03,9,'tt').filter(([x,y])=>!TTK.has(ttS+'|'+x.toFixed(3)+','+y.toFixed(3)));ttPump()}
 map.on('load',ttGo);map.on('moveend',ttGo);
 xLayer('tt',SRC.findIndex(C=>C.pre==='tt'),{c:['match',['%',['get','fi'],TTC.length],...TTC.flatMap((c,i)=>i?[i,c]:[]),TTC[0]]},['concat','tt-',['to-string',['%',['get','fi'],TTC.length]]],13,16,1);
 map.on('load',()=>TTC.forEach((c,i)=>map.addImage('tt-'+i,badge(c,TTG),{pixelRatio:2})));
-function selectTT(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[],t=JSON.parse(p.tags||'{}'),fi=+p.fi,ks=Object.keys(t).filter(k=>k!=='name').sort();
- xCard('tt|'+p.id,f.geometry.coordinates,p.name,'Filter '+(fi+1),TTC[fi%TTC.length],(TT[fi]||[]).map(ttLabel).join(' and '),[...ks.slice(0,16).map(k=>k+'='+t[k]),ks.length>16?`and ${ks.length-16} more tags`:''],`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,'OpenStreetMap')}
+function selectTT(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[],t=JSON.parse(p.tags||'{}'),fi=+p.fi,ks=Object.keys(t).filter(k=>k!=='name').sort(),b=ttBranches()[fi],x=b?exprText(b):'';
+ xCard('tt|'+p.id,f.geometry.coordinates,p.name,ttBranches().length>1?'Branch '+(fi+1):'Tag tree',TTC[fi%TTC.length],x.length>160?x.slice(0,158)+'…':x,[...ks.slice(0,16).map(k=>k+'='+t[k]),ks.length>16?`and ${ks.length-16} more tags`:''],`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,'OpenStreetMap')}
 
 /* ---------- submenus: the types inside each rail entry, in a dropdown at the top of the drawer ---------- */
 const dd=document.getElementById('dd'),ddb=document.getElementById('ddb'),subKey=i=>isSrc(i)?srcOf(i).pre:'c'+i;
