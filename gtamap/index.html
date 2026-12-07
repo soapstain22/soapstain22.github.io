@@ -151,6 +151,39 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 #msub button em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute)}
 #msub button[aria-pressed=false]{color:#56607d;text-decoration:line-through}
 #msub .sr:has(button[aria-pressed=false]) input{opacity:.35}
+#tt{display:flex;flex-direction:column;min-height:0;max-height:52vh;border-bottom:1px solid rgba(255,255,255,.08)}
+#ttf{padding:8px 16px 4px;display:flex;flex-direction:column;gap:4px}
+#ttf .or{font:14px/1 var(--d);text-transform:uppercase;color:#5d6785;padding:2px 0}
+#ttf .fr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px 8px 6px 10px;box-shadow:inset 3px 0 0 var(--fc);cursor:pointer}
+#ttf .fr.act{background:rgba(255,255,255,.07)}
+#ttf .and{font:12px var(--t);color:#5d6785}
+#ttf .cd{display:inline-flex;align-items:center;height:26px;background:var(--fc);color:#0a0f1c;font:600 13px var(--t)}
+#ttf .cd.neg{background:transparent;color:var(--fc);box-shadow:inset 0 0 0 2px var(--fc)}
+#ttf .cd b{padding:0 6px 0 8px;font-weight:600;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ttf .cd i{width:22px;height:26px;display:grid;place-items:center;font-style:normal;opacity:.7}
+#ttf .cd i:hover{opacity:1}
+#ttf .hint{font:13px var(--t);color:var(--mute)}
+#ttf .fx{margin-left:auto;font:13px var(--t);color:var(--mute)}
+#ttf .fx:hover{color:var(--ink)}
+#ttb{display:flex;gap:10px;padding:6px 16px 8px}
+#ttb button{flex:none;height:34px;padding:0 10px;font:16px/1 var(--d);text-transform:uppercase;color:var(--mute);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
+#ttb button:hover{color:var(--ink)}
+#ttq{flex:1;min-width:0;height:34px;padding:0 10px;background:#0c1222;border:0;color:var(--ink);font:500 14px var(--t)}
+#ttk{list-style:none;margin:0;padding:0 0 8px;overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
+#ttk ul{list-style:none;margin:0;padding:0 0 4px 26px}
+#ttk .tr{display:flex;align-items:center;min-height:30px;padding:0 16px 0 8px}
+#ttk .tr:hover{background:rgba(255,255,255,.05)}
+#ttk .tw{flex:none;width:22px;height:30px;display:grid;place-items:center;color:var(--mute)}
+#ttk .tw svg{width:12px;height:12px;fill:currentColor;transition:transform .12s}
+#ttk .tw[aria-expanded=true] svg{transform:rotate(90deg)}
+#ttk .ta{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;text-align:left;font:500 14px var(--t);color:var(--ink)}
+#ttk .ta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ttk .ta small{font:12px var(--t);color:#5d6785;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ttk .ta em{margin-left:auto;font-style:normal;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+#ttk .ta:hover span{color:var(--fc,#fff);text-decoration:underline}
+#ttk .more{padding:4px 16px 4px 30px;font:14px/1 var(--d);text-transform:uppercase;color:var(--mute)}
+#ttk .more:hover{color:var(--ink)}
+#ttk .msg{padding:8px 16px;font:13px var(--t);color:var(--mute)}
 #ml{list-style:none;margin:0;padding:4px 0;overflow-y:auto;flex:1;overscroll-behavior:contain}
 #ml.off{opacity:.45}
 #ml .grp{padding:16px 16px 6px;font:17px/1 var(--d);color:var(--mute)}
@@ -205,6 +238,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
    <button class="un" id="un" aria-pressed="false"><i></i>Include places with no name</button>
   </div>
   <div id="dd" hidden><button id="ddb" type="button" aria-expanded="false" aria-controls="msub">Types<em id="ddn"></em><svg viewBox="0 0 24 24"><path d="M5 8.5h14L12 16z"/></svg></button><div id="msub" hidden></div></div>
+  <div id="tt" hidden><div id="ttf"></div><div id="ttb"><button id="ttn" type="button">New filter</button><input id="ttq" type="search" autocomplete="off" placeholder="Find a key, or key=value" aria-label="Find an OpenStreetMap key or tag"></div><ul id="ttk"></ul></div>
   <ul id="ml"></ul>
  </section>
  <div class="status" id="status"></div>
@@ -371,6 +405,7 @@ const SRC=[
  {n:'Map notes',by:'OpenStreetMap',pre:'note',c:'#d7a4ff',g:'M4 3h16v14h-6l-4 4v-4H4zm3 4v2h10V7zm0 4v2h7v-2z',layers:['note-dots','note-icons'],items:()=>[...XF.note.values()],key:f=>'note|'+f.properties.id,pick:f=>selectNote(f)},
  {n:'Bikeshare',by:'GBFS feeds',pre:'bike',c:'#5ff0a0',g:'M5.5 11a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm13-2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 5h5v2h-1.4l.9 2h4.2l-.9-2H14V5h3.1l3.4 6.6-1.8.9-.8-1.5-4.6 6H9.5L7 9.3 6 7H8z',layers:['bike-dots','bike-icons'],items:()=>[...XF.bike.values()],key:f=>'bike|'+f.properties.id,pick:f=>selectBike(f)},
  {n:'Urbex',by:'OpenStreetMap',pre:'ux',c:'#c8d64a',g:'M3 21V9.5L12 3l9 6.5V21h-6.5v-5.2l-1.6-1.9.9-2.6-2.8 1.8-.8 2.7 1.8 1.9V21z',layers:['ux-dots','ux-icons'],items:()=>[...XF.ux.values()],look:f=>({g:UXG,c:UXK[f.properties.k][1]}),key:f=>'ux|'+f.properties.id,pick:f=>selectUx(f)},
+ {n:'Tag tree',by:'OpenStreetMap',pre:'tt',c:'#9b8cff',g:'M3 3h8.2L21 12.8 12.8 21 3 11.2zm4.5 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',layers:['tt-dots','tt-icons'],items:()=>[...XF.tt.values()],look:f=>({c:TTC[f.properties.fi%TTC.length]}),key:f=>'tt|'+f.properties.id,pick:f=>selectTT(f)},
  {n:'Neighbourhood vibes',by:'Hoodmaps',pre:'hood',c:'#ff7ac2',g:'M2 3h20v13H11l-6 5v-5H2z',layers:['hood-wash','hood-names'],items:()=>HOODF,key:f=>'hood|'+f.properties.name+'|'+f.geometry.coordinates[0]+'|'+f.geometry.coordinates[1],pick:f=>selectHood(f)},
  {n:'Pixel art',by:'wplace',pre:'wp',c:'#ff5f57',g:'M3 3h6v6H3zm6 6h6v6H9zm6-6h6v6h-6zM3 15h6v6H3zm12 0h6v6h-6z',layers:[],toggle:v=>{wpOn=v;wpDraw()},items:()=>[],key:()=>'',pick:()=>{}}];
 const NC=CATS.length,SON=SRC.map(C=>LIT[C.n]===true),lit=pre=>{const j=SRC.findIndex(C=>C.pre===pre);return j<0||SON[j]},isSrc=i=>i>=NC,srcOf=i=>SRC[i-NC];
@@ -396,7 +431,7 @@ function fillMenu(){if(openCat<0)return;const i=openCat,src=isSrc(i),C=src?srcOf
  if(!items.length){const li=document.createElement('li');li.className='grp';li.textContent='Nothing here yet. Zoom in or pan.';f.append(li)}
  ml.replaceChildren(f);markRow();ddCount()}
 function markRow(){rowOf.forEach((b,k)=>b.classList.toggle('on',!!sel&&sel.key===k))}
-function openMenu(i){openCat=i;unb.hidden=isSrc(i);ddShow(i);const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
+function openMenu(i){openCat=i;unb.hidden=isSrc(i);ddShow(i);ttEl.hidden=!(isSrc(i)&&srcOf(i).pre==='tt');if(!ttEl.hidden)ttRender();const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
  mshow.setAttribute('aria-pressed',on);mhide.setAttribute('aria-pressed',!on);ml.classList.toggle('off',!on);fillMenu();ml.scrollTop=0;
  rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded',+b.dataset.i===i));menu.hidden=false;if(narrow.matches&&!card.hidden)closeCard()}
 function closeMenu(){openCat=-1;menu.hidden=true;rail.querySelectorAll('.cat').forEach(b=>b.setAttribute('aria-expanded','false'))}
@@ -626,7 +661,7 @@ function selectRR(f){camOff();const p=f.properties,ll=f.geometry.coordinates,url
  map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow();addr(sel.ll)}
 
 /* ---------- more point sources: OSM toilets and drinking water, Commons photos, USGS earthquakes, OSM notes, bikeshare docks ---------- */
-const XF={osm:new Map(),com:new Map(),eq:new Map(),note:new Map(),bike:new Map(),ux:new Map()},XL={},UA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};
+const XF={osm:new Map(),com:new Map(),eq:new Map(),note:new Map(),bike:new Map(),ux:new Map(),tt:new Map()},XL={},UA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};
 const pt=(lng,lat,p)=>({type:'Feature',geometry:{type:'Point',coordinates:[+lng,+lat]},properties:p});
 const xDraw=(()=>{const t={};return pre=>{if(t[pre])return;t[pre]=setTimeout(()=>{t[pre]=0;map.getSource(pre)?.setData({type:'FeatureCollection',features:[...XF[pre].values()]});srcLater()},300)}})();
 function xGrid(minZ,S,max,pre){if(map.getZoom()<minZ||!lit(pre))return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
@@ -733,6 +768,70 @@ function selectUx(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[]
  const yrs=p.from&&p.to?`In use ${p.from} to ${p.to}`:p.to?`Closed ${p.to}`:p.from?`Built ${p.from}`:'';
  xCard('ux|'+p.id,f.geometry.coordinates,p.name,UXK[k][0],UXK[k][1],sub,[p.g.includes('=')?p.g+', '+p.v:p.g+'='+p.v,p.old?'Formerly '+p.old:'',yrs,p.desc,p.acc==='private'||p.acc==='no'?'Marked no public access on OpenStreetMap':'Most sites are private land. Check before you go in.'],
   w?`https://${w[1]}.wikipedia.org/wiki/${encodeURIComponent(w[2].replace(/ /g,'_'))}`:`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,w?'Wikipedia':'OpenStreetMap')}
+
+/* ---------- Tag tree: every OpenStreetMap key and value from taginfo, combined into filters and fetched through Overpass ----------
+   A filter is a list of conditions that must all match (key=value, key=*, or their negation). Filters are shown together, each in its own colour. */
+const TTC=['#9b8cff','#ff9a62','#5fd3ff','#c8d64a','#ff7ac2','#ffd36b','#5ff0a0','#ff5f57'],TTG='M3 3h8.2L21 12.8 12.8 21 3 11.2zm4.5 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',TI='https://taginfo.openstreetmap.org/api/4/';
+const ttEl=document.getElementById('tt'),ttf=document.getElementById('ttf'),ttk=document.getElementById('ttk'),ttq=document.getElementById('ttq'),cnum=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1});
+let TT=[[]],ttA=0;try{const o=JSON.parse(localStorage.getItem('gtamap:tt'));if(Array.isArray(o)&&o.length)TT=o}catch(e){}
+const ttLabel=c=>c.v==='*'?(c.n?'no '+c.k:c.k+'=*'):c.k+(c.n?'≠':'=')+c.v,oq=v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+const ttCond=c=>c.v==='*'?(c.n?`[!${oq(c.k)}]`:`[${oq(c.k)}]`):`[${oq(c.k)}${c.n?'!=':'='}${oq(c.v)}]`;
+const ttLive=()=>TT.map((f,i)=>[f,i]).filter(([f])=>f.some(c=>!c.n));
+const ttHit=(f,t)=>f.every(c=>{const has=c.v==='*'?c.k in t:t[c.k]===c.v;return c.n?!has:has});
+const ttSig=()=>JSON.stringify(ttLive().map(([f])=>f));
+function ttChanged(){try{localStorage.setItem('gtamap:tt',JSON.stringify(TT))}catch(e){}ttRender();clearTimeout(ttT);ttT=setTimeout(()=>{if(ttSig()!==ttS){ttS=ttSig();TTK.clear();ttQ=[];XF.tt.clear();xDraw('tt');if(sel&&String(sel.key).startsWith('tt|'))closeCard()}ttGo()},500)}
+function ttAdd(k,v){const f=TT[ttA]||(TT[ttA]=[]);if(!f.some(c=>c.k===k&&c.v===v))f.push({k,v,n:0});const j=SRC.findIndex(C=>C.pre==='tt')+NC;if(!isOn(j))setOn(j,true);ttChanged()}
+function ttRender(){ttf.replaceChildren();if(ttA>=TT.length)ttA=TT.length-1;
+ TT.forEach((f,i)=>{if(i){const o=document.createElement('div');o.className='or';o.textContent='or';ttf.append(o)}
+  const r=document.createElement('div');r.className='fr'+(i===ttA?' act':'');r.style.setProperty('--fc',TTC[i%TTC.length]);r.onclick=()=>{ttA=i;ttRender()};
+  f.forEach((c,j)=>{if(j){const a=document.createElement('span');a.className='and';a.textContent='and';r.append(a)}
+   const d=document.createElement('span'),b=document.createElement('b'),x=document.createElement('i');d.className='cd'+(c.n?' neg':'');b.textContent=ttLabel(c);b.title='Click to switch between has and has not';
+   b.onclick=e=>{e.stopPropagation();c.n=c.n?0:1;ttChanged()};x.textContent='×';x.title='Remove';x.onclick=e=>{e.stopPropagation();f.splice(j,1);ttChanged()};d.append(b,x);r.append(d)});
+  if(!f.length){const h=document.createElement('span');h.className='hint';h.textContent=i===ttA?'Pick keys or values below':'Empty filter';r.append(h)}
+  else if(!f.some(c=>!c.n)){const h=document.createElement('span');h.className='hint';h.textContent='Needs one condition that is not negated';r.append(h)}
+  if(TT.length>1||f.length){const x=document.createElement('button');x.type='button';x.className='fx';x.textContent='Remove filter';x.onclick=e=>{e.stopPropagation();TT.splice(i,1);if(!TT.length)TT=[[]];ttA=Math.min(ttA,TT.length-1);ttChanged()};r.append(x)}
+  ttf.append(r)});
+ ttk.style.setProperty('--fc',TTC[ttA%TTC.length]);if(!ttk.childElementCount)ttKeys()}
+document.getElementById('ttn').onclick=()=>{if(TT[TT.length-1].length)TT.push([]);ttA=TT.length-1;ttRender()};
+const TIC=new Map();async function ti(path){if(TIC.has(path))return TIC.get(path);const p=fetch(TI+path).then(r=>{if(!r.ok)throw 0;return r.json()});TIC.set(path,p);p.catch(()=>TIC.delete(path));return p}
+const chev='<svg viewBox="0 0 24 24"><path d="M8 4l9 8-9 8z"/></svg>';
+function ttMsg(ul,t){const li=document.createElement('li');li.className='msg';li.textContent=t;ul.append(li);return li}
+function ttRow(label,note,count,onAdd,onOpen){const li=document.createElement('li'),r=document.createElement('div'),a=document.createElement('button'),s=document.createElement('span'),e=document.createElement('em');r.className='tr';
+ if(onOpen){const w=document.createElement('button');w.type='button';w.className='tw';w.setAttribute('aria-expanded','false');w.setAttribute('aria-label','Show values of '+label);w.innerHTML=chev;w.onclick=()=>onOpen(li,w);r.append(w)}
+ else{const sp=document.createElement('span');sp.className='tw';r.append(sp)}
+ a.type='button';a.className='ta';s.textContent=label;e.textContent=cnum.format(count);a.append(s);if(note){const n=document.createElement('small');n.textContent=note;a.append(n)}a.append(e);a.onclick=onAdd;r.append(a);li.append(r);return li}
+async function ttKeys(q='',page=1,ul=ttk){if(page===1)ul.replaceChildren();const wait=ttMsg(ul,'Loading keys from taginfo');
+ try{const j=await ti(`keys/all?page=${page}&rp=100&sortname=count_all&sortorder=desc${q?'&query='+encodeURIComponent(q):''}`);wait.remove();if(q!==ttq.value.trim().split('=')[0]&&ul===ttk&&!ttq.value.includes('='))return;
+  for(const k of j.data||[])ul.append(ttRow(k.key+'=*','',k.count_all,()=>ttAdd(k.key,'*'),(li,w)=>ttOpen(k.key,li,w)));
+  if(!j.data?.length&&page===1)ttMsg(ul,'No key matches');
+  if(page*100<j.total){const m=document.createElement('button');m.type='button';m.className='more';m.textContent=`More keys (${cnum.format(j.total-page*100)} left)`;m.onclick=()=>{m.remove();ttKeys(q,page+1,ul)};ul.append(m)}}
+ catch(e){wait.textContent='taginfo did not answer. Try again in a moment.'}}
+async function ttVals(key,q,page,ul){const wait=ttMsg(ul,'Loading values');
+ try{const j=await ti(`key/values?key=${encodeURIComponent(key)}&page=${page}&rp=50&sortname=count_all&sortorder=desc${q?'&query='+encodeURIComponent(q):''}`);wait.remove();
+  for(const v of j.data||[])if(v.value!==null)ul.append(ttRow(v.value,v.description||'',v.count,()=>ttAdd(key,v.value)));
+  if(!j.data?.length&&page===1)ttMsg(ul,'No value matches');
+  if(page*50<j.total){const m=document.createElement('button');m.type='button';m.className='more';m.textContent=`More values (${cnum.format(j.total-page*50)} left)`;m.onclick=()=>{m.remove();ttVals(key,q,page+1,ul)};ul.append(m)}}
+ catch(e){wait.textContent='taginfo did not answer. Try again in a moment.'}}
+function ttOpen(key,li,w,q=''){let ul=li.querySelector('ul');if(ul){const o=ul.hidden;ul.hidden=!o;w.setAttribute('aria-expanded',o);return}ul=document.createElement('ul');li.append(ul);w.setAttribute('aria-expanded','true');ttVals(key,q,1,ul)}
+let ttqT=0;ttq.oninput=()=>{clearTimeout(ttqT);ttqT=setTimeout(()=>{const v=ttq.value.trim(),i=v.indexOf('=');
+ if(i>0){const k=v.slice(0,i),q=v.slice(i+1);ttk.replaceChildren();const li=ttRow(k+'=*','',0,()=>ttAdd(k,'*'),(l,w)=>ttOpen(k,l,w));li.querySelector('em').textContent='';ttk.append(li);const w=li.querySelector('.tw');li.querySelector('ul')?.remove();const ul=document.createElement('ul');li.append(ul);w.setAttribute('aria-expanded','true');ttVals(k,q,1,ul)}
+ else ttKeys(v)},350)};
+ttq.onkeydown=e=>{if(e.key==='Enter'){const v=ttq.value.trim(),i=v.indexOf('=');if(i>0)ttAdd(v.slice(0,i),v.slice(i+1)||'*');else if(v)ttAdd(v,'*')}};
+/* Overpass: one 0.03 degree square at a time at zoom 13+, nearest first; a change of filters starts over */
+const TTK=new Set();let ttQ=[],ttRun=0,ttHold=0,ttS=ttSig(),ttT=0;
+async function ttCell(x,y,S){const sig=ttS,k=sig+'|'+x.toFixed(3)+','+y.toFixed(3);if(TTK.has(k))return;TTK.add(k);const live=ttLive();if(!live.length)return;
+ const q=`[out:json][timeout:25][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];(${live.map(([f])=>'nwr'+f.map(ttCond).join('')+';').join('')});out center tags qt 2000;`;
+ const u=OVP[ovi%OVP.length];let r;try{r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)})}catch(e){r=null}if(!r||!r.ok){ovi++;TTK.delete(k);ttHold=Date.now()+3e4;return}
+ const j=await r.json();if(sig!==ttS)return;
+ for(const o of j.elements||[]){const id=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.tt.has(id)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},m=live.find(([f])=>ttHit(f,t));if(!m)continue;
+  const pos=m[0].find(c=>!c.n);XF.tt.set(id,pt(lng,lat,{id,fi:m[1],name:t.name||(pos.v==='*'?pos.k+'='+t[pos.k]:pos.k+'='+pos.v),tags:JSON.stringify(t)}))}xDraw('tt')}
+function ttPump(){if(ttRun||!ttQ.length||Date.now()<ttHold)return;const[x,y]=ttQ.shift();ttRun=1;ttCell(x,y,.03).finally(()=>setTimeout(()=>{ttRun=0;ttPump()},1000))}
+function ttGo(){if(!ttLive().length)return;ttQ=xGrid(13,.03,9,'tt').filter(([x,y])=>!TTK.has(ttS+'|'+x.toFixed(3)+','+y.toFixed(3)));ttPump()}
+map.on('load',ttGo);map.on('moveend',ttGo);
+xLayer('tt',SRC.findIndex(C=>C.pre==='tt'),{c:['match',['%',['get','fi'],TTC.length],...TTC.flatMap((c,i)=>i?[i,c]:[]),TTC[0]]},['concat','tt-',['to-string',['%',['get','fi'],TTC.length]]],13,16,1);
+map.on('load',()=>TTC.forEach((c,i)=>map.addImage('tt-'+i,badge(c,TTG),{pixelRatio:2})));
+function selectTT(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[],t=JSON.parse(p.tags||'{}'),fi=+p.fi,ks=Object.keys(t).filter(k=>k!=='name').sort();
+ xCard('tt|'+p.id,f.geometry.coordinates,p.name,'Filter '+(fi+1),TTC[fi%TTC.length],(TT[fi]||[]).map(ttLabel).join(' and '),[...ks.slice(0,16).map(k=>k+'='+t[k]),ks.length>16?`and ${ks.length-16} more tags`:''],`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,'OpenStreetMap')}
 
 /* ---------- submenus: the types inside each rail entry, in a dropdown at the top of the drawer ---------- */
 const dd=document.getElementById('dd'),ddb=document.getElementById('ddb'),subKey=i=>isSrc(i)?srcOf(i).pre:'c'+i;
