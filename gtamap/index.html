@@ -428,7 +428,7 @@ function fillMenu(){if(openCat<0)return;const i=openCat,src=isSrc(i),C=src?srcOf
  bands.forEach(([t,a,z])=>{const list=items.filter(x=>x[1]>=a&&x[1]<z);if(!list.length)return;const hd=document.createElement('li');hd.className='grp';hd.textContent=t;const c=document.createElement('em');c.textContent=list.length;hd.append(c);f.append(hd);
   list.forEach(([o,d])=>{const li=document.createElement('li'),bt=document.createElement('button'),ic=document.createElement('i'),n=document.createElement('b'),e=document.createElement('em');bt.type='button';ic.innerHTML=`<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${o.g||C.g}"/></svg>`;if(o.c)ic.style.background=o.c;n.textContent=o.name;e.textContent=miles(d);bt.append(ic,n,e);rowOf.set(o.key,bt);
    bt.onclick=()=>{if(src){if(!SON[i-NC])setOn(i,true);C.pick(o.f)}else{if(!ON[i])setOn(i,true);select(o)}map.easeTo({center:o.ll,zoom:Math.max(map.getZoom(),17)});if(narrow.matches)closeMenu()};li.append(bt);f.append(li)})});
- if(!items.length){const li=document.createElement('li');li.className='grp';li.textContent='Nothing here yet. Zoom in or pan.';f.append(li)}
+ if(!items.length){const li=document.createElement('li');li.className='grp';const pre=src?C.pre:'',mz=pre==='tt'?13:XZ[pre];li.textContent=src&&mz&&map.getZoom()<mz?`Zoom in closer to load these (zoom ${mz}+).`:src&&XS[pre]?`${XS[pre]}. Retrying in 30 s.`:src&&!SON[i-NC]?'Switched off. Press Show.':'Nothing here yet. Zoom in or pan.';f.append(li)}
  ml.replaceChildren(f);markRow();ddCount()}
 function markRow(){rowOf.forEach((b,k)=>b.classList.toggle('on',!!sel&&sel.key===k))}
 function openMenu(i){openCat=i;unb.hidden=isSrc(i);ddShow(i);ttEl.hidden=!(isSrc(i)&&srcOf(i).pre==='tt');if(!ttEl.hidden)ttRender();const src=isSrc(i),C=src?srcOf(i):CATS[i],on=src?SON[i-NC]:ON[i];menu.style.setProperty('--c',C.c);document.getElementById('mg').setAttribute('d',C.g);document.getElementById('mn').textContent=src?`${C.n} · ${C.by}`:C.n;
@@ -667,8 +667,9 @@ const xDraw=(()=>{const t={};return pre=>{if(t[pre])return;t[pre]=setTimeout(()=
 function xGrid(minZ,S,max,pre){if(map.getZoom()<minZ||!lit(pre))return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
  for(let y=Math.floor(b.getSouth()/S);y<=Math.floor(b.getNorth()/S);y++)for(let x=Math.floor(b.getWest()/S);x<=Math.floor(b.getEast()/S);x++)out.push([x*S,y*S]);
  const mid=q=>hav(c,[q[0]+S/2,q[1]+S/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,max)}
-function xQueue(pre,minZ,S,max,par,gap,run){const K=new Set();let Q=[],n=0,hold=0;
- const cell=async(x,y)=>{const k=x.toFixed(3)+','+y.toFixed(3);if(K.has(k))return;K.add(k);try{await run(x,y,S);xDraw(pre)}catch(e){K.delete(k);hold=Date.now()+3e4}};
+const XZ={},XS={};
+function xQueue(pre,minZ,S,max,par,gap,run){const K=new Set();let Q=[],n=0,hold=0;XZ[pre]=minZ;
+ const cell=async(x,y)=>{const k=x.toFixed(3)+','+y.toFixed(3);if(K.has(k))return;K.add(k);try{await run(x,y,S);XS[pre]='';xDraw(pre)}catch(e){K.delete(k);XS[pre]=(e&&e.message)||'no answer';hold=Date.now()+3e4;srcLater()}};
  const pump=()=>{while(n<par&&Q.length&&Date.now()>hold){const[x,y]=Q.shift();n++;cell(x,y).finally(()=>setTimeout(()=>{n--;pump()},gap))}};
  const go=()=>{Q=xGrid(minZ,S,max,pre).filter(([x,y])=>!K.has(x.toFixed(3)+','+y.toFixed(3)));pump()};map.on('load',go);map.on('moveend',go)}
 function xLayer(pre,j,dot,icon,minDot,minIcon,label){XL[pre]=[pre+'-dots',pre+'-icons'];
@@ -688,10 +689,13 @@ const yes=v=>v==='yes'||v==='designated';
 
 /* OpenStreetMap toilets and drinking water through Overpass, 0.04 degree squares at zoom 12+, one request at a time */
 const OSMK=[['Toilet','#d9a46c','M4 3h7v8h9v2a7 7 0 0 1-5 6.7V22H8v-2.3A7 7 0 0 1 4 14z'],['Drinking water','#5fd3ff','M12 2c3 4.5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7.5 6-12z']];
-const OVP=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];let ovi=0;
-xQueue('osm',12,.04,9,1,1000,async(x,y,S)=>{const q=`[out:json][timeout:25];nwr[amenity~"^(toilets|drinking_water)$"](${y},${x},${y+S},${x+S});out center tags qt;`;
- const u=OVP[ovi%OVP.length];let r;try{r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)})}catch(e){r=null}if(!r||!r.ok){ovi++;throw 0}
- for(const o of (await r.json()).elements||[]){const k=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.osm.has(k)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},w=t.amenity==='drinking_water'?1:0;
+const OVP=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];let ovi=0,ovLine=Promise.resolve();
+/* one Overpass request at a time across every layer; a reply whose remark reports a runtime error (timeout, memory) counts as a failure */
+function ovp(q){const go=async()=>{let why='Overpass did not answer';for(let a=0;a<OVP.length;a++){const u=OVP[ovi%OVP.length];
+  try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)});if(r.ok){const j=await r.json();if(!(j.remark&&/error|timed out|memory/i.test(j.remark)))return j;why=/timed out/i.test(j.remark)?'Overpass timed out':'Overpass error'}else why=r.status===429?'Overpass busy':'Overpass error '+r.status}catch(e){}ovi++}
+  throw new Error(why)};const p=ovLine.then(go,go);ovLine=p.catch(()=>{});return p}
+xQueue('osm',12,.04,9,1,1000,async(x,y,S)=>{const j=await ovp(`[out:json][timeout:25];nwr[amenity~"^(toilets|drinking_water)$"](${y},${x},${y+S},${x+S});out center tags qt;`);
+ for(const o of j.elements||[]){const k=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.osm.has(k)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},w=t.amenity==='drinking_water'?1:0;
   XF.osm.set(k,pt(lng,lat,{id:k,w,name:t.name||OSMK[w][0],fee:t.fee||'',chg:t.charge||'',wc:t.wheelchair||'',hrs:t.opening_hours||'',acc:t.access||'',baby:t['changing_table']||'',uni:t.unisex||'',op:t.operator||'',lvl:t.level||'',pot:t.drinking_water||''}))}});
 xLayer('osm',4,{c:['match',['get','w'],1,OSMK[1][1],OSMK[0][1]]},['concat','osm-',['to-string',['get','w']]],12,15.5);
 map.on('load',()=>OSMK.forEach((k,i)=>map.addImage('osm-'+i,badge(k[1],k[2]),{pixelRatio:2})));
@@ -745,7 +749,8 @@ function selectBike(f){const p=f.properties;xCard('bike|'+p.id,f.geometry.coordi
 const UXG='M3 21V9.5L12 3l9 6.5V21h-6.5v-5.2l-1.6-1.9.9-2.6-2.8 1.8-.8 2.7 1.8 1.9V21z';
 const UXK=[['Abandoned','#c8d64a','Abandoned'],['Disused','#9aa3ad','Disused'],['Ruins','#c98b5a','Ruined']];
 const UXO=['amenity','building','man_made','military','industrial','railway','aeroway','landuse','shop','leisure','tourism','power','office','craft','historic','place'];
-const UXQ=`nwr[abandoned=yes][!highway];nwr[disused=yes][!highway];nwr[building~"^(ruins|abandoned)$"];nwr[historic=ruins];nwr[ruins=yes];nwr[~"^abandoned:(${UXO.join('|')})$"~"."];nwr[~"^ruins:(${UXO.join('|')})$"~"."];nwr[~"^disused:(amenity|building|man_made|military|industrial|aeroway|shop|leisure|tourism|power|railway)$"~"."];way[railway=abandoned][tunnel=yes];way[railway=abandoned][bridge=yes];`;
+const UXD=['amenity','building','man_made','military','industrial','aeroway','shop','leisure','tourism','power','railway'];
+const UXQ=['nwr[abandoned=yes][!highway]','nwr[disused=yes][!highway]','nwr[building=ruins]','nwr[building=abandoned]','nwr[historic=ruins]','nwr[ruins=yes]',...UXO.map(k=>`nwr["abandoned:${k}"]`),...UXO.map(k=>`nwr["ruins:${k}"]`),...UXD.map(k=>`nwr["disused:${k}"]`),'way[railway=abandoned][tunnel=yes]','way[railway=abandoned][bridge=yes]'].join(';')+';';
 function uxTag(t){for(const pre of ['abandoned:','disused:','ruins:'])for(const key of UXO){const v=t[pre+key];if(v)return[pre+key,v]}
  if(t.railway==='abandoned')return['railway','abandoned'];if(t.building==='ruins'||t.building==='abandoned')return['building',t.building];
  if(t.historic==='ruins')return['historic','ruins'];if(t.ruins==='yes')return['ruins','yes'];
@@ -757,9 +762,8 @@ function uxRead(t){const ruin=t.historic==='ruins'||t.ruins==='yes'||t.building=
  if(!o&&t.ruins&&t.ruins!=='yes')o=t.ruins;
  for(const pre of ['abandoned:','disused:','ruins:',''])for(const key of UXO){if(o)break;const v=t[pre+key];if(v&&!/^(yes|no|ruins|abandoned|disused)$/.test(v))o=v}
  return[k,o.replace(/_/g,' ')]}
-xQueue('ux',10,.08,9,1,1200,async(x,y,S)=>{const q=`[out:json][timeout:25][bbox:${y},${x},${y+S},${x+S}];(${UXQ});out center tags qt;`;
- const u=OVP[ovi%OVP.length];let r;try{r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)})}catch(e){r=null}if(!r||!r.ok){ovi++;throw 0}
- for(const o of (await r.json()).elements||[]){const id=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.ux.has(id)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},[k,what]=uxRead(t),[g,v]=uxTag(t);
+xQueue('ux',10,.05,12,1,300,async(x,y,S)=>{const j=await ovp(`[out:json][timeout:40][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];(${UXQ});out center tags qt;`);
+ for(const o of j.elements||[]){const id=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.ux.has(id)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},[k,what]=uxRead(t),[g,v]=uxTag(t);
   XF.ux.set(id,pt(lng,lat,{id,k,what,g,v,tag:g+'\t'+v,name:t.name||t['old_name']||(what?UXK[k][2]+' '+what:k===2?'Ruins':UXK[k][0]+' place'),named:t.name||t['old_name']?1:0,old:t.name&&t['old_name']?t['old_name']:'',from:t.start_date||'',to:t.end_date||t['abandoned:date']||t['disused:date']||'',acc:t.access||'',desc:t.description||t.note||'',wp:t.wikipedia||'',her:t.heritage?1:0}))}});
 xLayer('ux',9,{c:['match',['get','k'],1,UXK[1][1],2,UXK[2][1],UXK[0][1]],r:['interpolate',['linear'],['zoom'],10,2.2,14.5,4.4]},['concat','ux-',['to-string',['get','k']]],10,14.5,1);
 map.on('load',()=>UXK.forEach((k,i)=>map.addImage('ux-'+i,badge(k[1],UXG),{pixelRatio:2})));
@@ -821,8 +825,7 @@ ttq.onkeydown=e=>{if(e.key==='Enter'){const v=ttq.value.trim(),i=v.indexOf('=');
 const TTK=new Set();let ttQ=[],ttRun=0,ttHold=0,ttS=ttSig(),ttT=0;
 async function ttCell(x,y,S){const sig=ttS,k=sig+'|'+x.toFixed(3)+','+y.toFixed(3);if(TTK.has(k))return;TTK.add(k);const live=ttLive();if(!live.length)return;
  const q=`[out:json][timeout:25][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];(${live.map(([f])=>'nwr'+f.map(ttCond).join('')+';').join('')});out center tags qt 2000;`;
- const u=OVP[ovi%OVP.length];let r;try{r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q)})}catch(e){r=null}if(!r||!r.ok){ovi++;TTK.delete(k);ttHold=Date.now()+3e4;return}
- const j=await r.json();if(sig!==ttS)return;
+ let j;try{j=await ovp(q);XS.tt=''}catch(e){TTK.delete(k);XS.tt=e.message;ttHold=Date.now()+3e4;srcLater();return}if(sig!==ttS)return;
  for(const o of j.elements||[]){const id=o.type[0]+o.id,lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(XF.tt.has(id)||!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},m=live.find(([f])=>ttHit(f,t));if(!m)continue;
   const pos=m[0].find(c=>!c.n);XF.tt.set(id,pt(lng,lat,{id,fi:m[1],name:t.name||(pos.v==='*'?pos.k+'='+t[pos.k]:pos.k+'='+pos.v),tags:JSON.stringify(t)}))}xDraw('tt')}
 function ttPump(){if(ttRun||!ttQ.length||Date.now()<ttHold)return;const[x,y]=ttQ.shift();ttRun=1;ttCell(x,y,.03).finally(()=>setTimeout(()=>{ttRun=0;ttPump()},1000))}
