@@ -340,7 +340,7 @@ const style={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{
 /* ---------- map ---------- */
 const LINKED=/^#[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash);let VIEW=null;try{VIEW=JSON.parse(localStorage.getItem('gtamap:view'))}catch(e){}
 const map=new maplibregl.Map({container:'map',style,hash:true,center:VIEW?VIEW.c:[0,20],zoom:VIEW?VIEW.z:2,minZoom:2,maxZoom:19.5,attributionControl:false,dragRotate:true,pitchWithRotate:true});
-map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://hoodmaps.com">Hoodmaps</a> · <a href="https://wplace.live">wplace</a> · <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),'bottom-right');
+map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://hoodmaps.com">Hoodmaps</a> · <a href="https://wplace.live">wplace</a> · <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://seeclickfix.com">SeeClickFix</a> · <a href="https://panoramax.fr">Panoramax</a>'}),'bottom-right');
 
 /* badge icons, drawn once per category */
 function badgeImage(i){return badge(CATS[i].c,CATS[i].g)}
@@ -418,7 +418,11 @@ const SRC=[
  {n:'Map notes',by:'OpenStreetMap',pre:'note',c:'#d7a4ff',g:'M4 3h16v14h-6l-4 4v-4H4zm3 4v2h10V7zm0 4v2h7v-2z',layers:['note-dots','note-icons'],items:()=>[...XF.note.values()],key:f=>'note|'+f.properties.id,pick:f=>selectNote(f)},
  {n:'Bikeshare',by:'GBFS feeds',pre:'bike',c:'#5ff0a0',g:'M5.5 11a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm13-2a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 5h5v2h-1.4l.9 2h4.2l-.9-2H14V5h3.1l3.4 6.6-1.8.9-.8-1.5-4.6 6H9.5L7 9.3 6 7H8z',layers:['bike-dots','bike-icons'],items:()=>[...XF.bike.values()],key:f=>'bike|'+f.properties.id,pick:f=>selectBike(f)},
  {n:'Urbex',by:'OpenStreetMap',pre:'ux',c:'#c8d64a',g:'M3 21V9.5L12 3l9 6.5V21h-6.5v-5.2l-1.6-1.9.9-2.6-2.8 1.8-.8 2.7 1.8 1.9V21z',layers:['ux-dots','ux-icons'],items:()=>[...XF.ux.values()],look:f=>({g:UXG,c:UXK[f.properties.k][1]}),key:f=>'ux|'+f.properties.id,pick:f=>selectUx(f)},
+ {n:'Lost places',by:'Wikidata',pre:'lp',c:'#e8b86a',g:'M4 21h16v-2H4zM6 18h3V6H6zm4.5 0h3v-7l-1.5-2 1.5-3h-3zm4.5 0h3V9l-1.5-3H15z',layers:['lp-dots','lp-icons'],items:()=>[...XF.lp.values()],key:f=>'lp|'+f.properties.id,pick:f=>selectLp(f)},
  {n:'Tag tree',by:'OpenStreetMap',pre:'tt',c:'#9b8cff',g:'M3 3h8.2L21 12.8 12.8 21 3 11.2zm4.5 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',layers:['tt-dots','tt-icons'],items:()=>[...XF.tt.values()],look:f=>({c:TTC[f.properties.fi%TTC.length]}),key:f=>'tt|'+f.properties.id,pick:f=>selectTT(f)},
+ {n:'Sightings',by:'GBIF',pre:'gb',c:'#7fe08a',g:'M3 14a4 4 0 1 0 8 0V7.5H6.5zm10 0a4 4 0 1 0 8 0l-3.5-6.5H13zM10 9h4v3h-4z',layers:['gb-heat','gb-dots','gb-icons'],items:()=>[...XF.gb.values()],look:f=>({g:GBG,c:NAT[f.properties.ti][2]}),key:f=>'gb|'+f.properties.id,pick:f=>selectGb(f)},
+ {n:'Street reports',by:'SeeClickFix',pre:'sf',c:'#ff8a3d',g:'M4 3h2v18H4zm3 1h12l-3 4 3 4H7z',layers:['sf-dots','sf-icons'],items:()=>[...XF.sf.values()],look:f=>({g:SFG,c:SFK[f.properties.st][1]}),key:f=>'sf|'+f.properties.id,pick:f=>selectSf(f)},
+ {n:'Street photos',by:'Panoramax',pre:'px',c:'#7fd8ff',g:'M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',layers:['px-dots','px-icons'],items:()=>[...XF.px.values()],key:f=>'px|'+f.properties.id,pick:f=>selectPx(f)},
  {n:'Neighbourhood vibes',by:'Hoodmaps',pre:'hood',c:'#ff7ac2',g:'M2 3h20v13H11l-6 5v-5H2z',layers:['hood-wash','hood-names'],items:()=>HOODF,key:f=>'hood|'+f.properties.name+'|'+f.geometry.coordinates[0]+'|'+f.geometry.coordinates[1],pick:f=>selectHood(f)},
  {n:'Pixel art',by:'wplace',pre:'wp',c:'#ff5f57',g:'M3 3h6v6H3zm6 6h6v6H9zm6-6h6v6h-6zM3 15h6v6H3zm12 0h6v6h-6z',layers:[],toggle:v=>{wpOn=v;wpDraw()},items:()=>[],key:()=>'',pick:()=>{}}];
 const NC=CATS.length,SON=SRC.map(C=>LIT[C.n]===true),lit=pre=>{const j=SRC.findIndex(C=>C.pre===pre);return j<0||SON[j]},isSrc=i=>i>=NC,srcOf=i=>SRC[i-NC];
@@ -674,7 +678,7 @@ function selectRR(f){camOff();const p=f.properties,ll=f.geometry.coordinates,url
  map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow();addr(sel.ll)}
 
 /* ---------- more point sources: OSM toilets and drinking water, Commons photos, USGS earthquakes, OSM notes, bikeshare docks ---------- */
-const XF={osm:new Map(),com:new Map(),eq:new Map(),note:new Map(),bike:new Map(),ux:new Map(),tt:new Map()},XL={},UA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};
+const XF={osm:new Map(),com:new Map(),eq:new Map(),note:new Map(),bike:new Map(),ux:new Map(),tt:new Map(),lp:new Map(),gb:new Map(),sf:new Map(),px:new Map()},XL={},UA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};
 const pt=(lng,lat,p)=>({type:'Feature',geometry:{type:'Point',coordinates:[+lng,+lat]},properties:p});
 const xDraw=(()=>{const t={};return pre=>{if(t[pre])return;t[pre]=setTimeout(()=>{t[pre]=0;map.getSource(pre)?.setData({type:'FeatureCollection',features:[...XF[pre].values()]});srcLater()},300)}})();
 function xGrid(minZ,S,max,pre){if(map.getZoom()<minZ||!lit(pre))return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
@@ -904,6 +908,56 @@ map.on('load',()=>TTC.forEach((c,i)=>map.addImage('tt-'+i,badge(c,TTG),{pixelRat
 function selectTT(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[],t=JSON.parse(p.tags||'{}'),fi=+p.fi,ks=Object.keys(t).filter(k=>k!=='name').sort(),b=ttBranches()[fi],x=b?exprText(b):'';
  xCard('tt|'+p.id,f.geometry.coordinates,p.name,ttBranches().length>1?'Branch '+(fi+1):'Tag tree',TTC[fi%TTC.length],x.length>160?x.slice(0,158)+'…':x,[...ks.slice(0,16).map(k=>k+'='+t[k]),ks.length>16?`and ${ks.length-16} more tags`:''],`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,'OpenStreetMap')}
 
+/* ---------- Lost places: Wikidata items whose state of use is set (other than in use), plus ghost towns, abandoned villages and ruins. Query service per 0.25 degree square at zoom 9+ ---------- */
+const LPC='#e8b86a';
+xQueue('lp',9,.25,9,1,500,async(x,y,S)=>{const q=`SELECT ?item ?itemLabel ?kindLabel ?via ?loc ?img ?article WHERE {
+ SERVICE wikibase:box {?item wdt:P625 ?loc. bd:serviceParam wikibase:cornerSouthWest "Point(${x.toFixed(4)} ${y.toFixed(4)})"^^geo:wktLiteral. bd:serviceParam wikibase:cornerNorthEast "Point(${(x+S).toFixed(4)} ${(y+S).toFixed(4)})"^^geo:wktLiteral.}
+ {?item wdt:P5817 ?kind. FILTER NOT EXISTS{?kind rdfs:label "in use"@en} BIND("state of use" AS ?via)} UNION {VALUES ?cl {"ghost town"@en "abandoned village"@en "ruins"@en "deserted medieval village"@en "abandoned mine"@en} ?kind rdfs:label ?cl. ?item wdt:P31 ?kind. BIND("instance of" AS ?via)}
+ OPTIONAL{?item wdt:P18 ?img} OPTIONAL{?article schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>}
+ SERVICE wikibase:label{bd:serviceParam wikibase:language "en,mul".}} LIMIT 3000`;
+ const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}});if(!r.ok)throw new Error(r.status===429?'Wikidata busy':'Wikidata error '+r.status);
+ for(const b of (await r.json()).results?.bindings||[]){const id=b.item.value.split('/').pop(),m=/Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(b.loc?.value||'');if(!m||XF.lp.has(id))continue;
+  const kind=b.kindLabel?.value||'',via=b.via?.value||'';XF.lp.set(id,pt(+m[1],+m[2],{id,name:b.itemLabel?.value&&!/^Q\d+$/.test(b.itemLabel.value)?b.itemLabel.value:kind||id,g:via,v:kind,tag:via+'\t'+kind,img:b.img?.value||'',wp:b.article?.value||''}))}});
+xLayer('lp',SRC.findIndex(C=>C.pre==='lp'),{c:LPC},null,9,14.5,1);
+function selectLp(f){const p=f.properties,d=xCard('lp|'+p.id,f.geometry.coordinates,p.name,'Lost place',LPC,p.v?p.g+': '+p.v:'Wikidata',[],p.wp||'https://www.wikidata.org/wiki/'+p.id,p.wp?'Wikipedia':'Wikidata');
+ if(p.wp)outLink(d,'Wikidata','https://www.wikidata.org/wiki/'+p.id);
+ if(p.img){cimg.onload=()=>{cimg.hidden=false};cimg.onerror=()=>{cimg.hidden=true};cimg.alt=p.name;cimg.src=p.img.replace(/^http:/,'https:')+'?width=640'}}
+
+const ccShort=u=>u?String(u).replace(/^https?:\/\/creativecommons\.org\/(publicdomain\/zero|licenses)\/([^/]+)\/([\d.]+).*/,(a,b,c,v)=>b.includes('zero')?'CC0':'CC '+c.toUpperCase()+' '+v):'';
+/* ---------- Sightings: GBIF human observation records (eBird, iNaturalist, national schemes and more). Density tiles below zoom 13, points from 13 ---------- */
+const GBG='M3 14a4 4 0 1 0 8 0V7.5H6.5zm10 0a4 4 0 1 0 8 0l-3.5-6.5H13zM10 9h4v3h-4z';
+xQueue('gb',13,.02,9,2,300,async(x,y,S)=>{const r=await fetch(`https://api.gbif.org/v1/occurrence/search?decimalLatitude=${y.toFixed(4)},${(y+S).toFixed(4)}&decimalLongitude=${x.toFixed(4)},${(x+S).toFixed(4)}&hasCoordinate=true&hasGeospatialIssue=false&basisOfRecord=HUMAN_OBSERVATION&limit=300`);
+ if(!r.ok)throw new Error(r.status===429?'GBIF busy':'GBIF error '+r.status);
+ for(const o of (await r.json()).results||[]){if(!isFinite(o.decimalLatitude)||XF.gb.has(o.key))continue;const md=(o.media||[]).find(m=>m.identifier&&m.license&&(!m.type||m.type==='StillImage'));
+  const ti=[o.class,o.phylum,o.kingdom].map(v=>NAT.findIndex(n=>n[0]===v)).find(i=>i>=0)??NOTH;
+  XF.gb.set(o.key,pt(o.decimalLongitude,o.decimalLatitude,{id:o.key,ti,name:o.vernacularName?o.vernacularName.replace(/^./,c=>c.toUpperCase()):(o.species||o.scientificName||'Unidentified'),sci:o.scientificName||'',day:(o.eventDate||'').slice(0,10),by:o.recordedBy||'',ds:o.datasetName||'',lic:ccShort(o.license),img:md?md.identifier:'',cr:md?[md.rightsHolder||md.creator,ccShort(md.license)].filter(Boolean).join(' · '):''}))}});
+xLayer('gb',SRC.findIndex(C=>C.pre==='gb'),{c:['match',['get','ti'],...NAT.flatMap((n,i)=>i<NOTH?[i,n[2]]:[]),NAT[NOTH][2]]},['concat','gb-',['to-string',['get','ti']]],13,16.5,1);
+map.on('load',()=>{NAT.forEach((n,i)=>map.addImage('gb-'+i,badge(n[2],GBG),{pixelRatio:2}));
+ map.addSource('gb-heat',{type:'raster',tiles:['https://api.gbif.org/v2/map/occurrence/density/{z}/{x}/{y}@1x.png?basisOfRecord=HUMAN_OBSERVATION'],tileSize:512,maxzoom:16,attribution:'<a href="https://www.gbif.org">GBIF</a>'});
+ map.addLayer({id:'gb-heat',type:'raster',source:'gb-heat',maxzoom:13.5,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],2,.85,13,.6,13.5,0]}},map.getLayer('gb-dots')?'gb-dots':undefined)});
+function selectGb(f){const p=f.properties,d=xCard('gb|'+p.id,f.geometry.coordinates,p.name,NAT[+p.ti][1],NAT[+p.ti][2],[p.day,p.by?'seen by '+p.by:''].filter(Boolean).join(' · ')||'GBIF',[p.sci&&p.sci!==p.name?p.sci:'',p.ds,p.lic?'Record licence '+p.lic:'',p.cr?'Photo: '+p.cr:''],'https://www.gbif.org/occurrence/'+p.id,'GBIF record');
+ if(p.img){cimg.onload=()=>{cimg.hidden=false};cimg.onerror=()=>{cimg.hidden=true};cimg.alt=p.name;cimg.src=p.img}}
+
+/* ---------- Street reports: public SeeClickFix issues (potholes, graffiti, dumping, abandoned cars...), newest 100 per 0.04 degree square at zoom 12+. CC BY-NC-SA, credit SeeClickFix ---------- */
+const SFK=[['Open','#ff8a3d'],['Acknowledged','#ffd36b'],['Closed','#7fe08a'],['Archived','#9aa6c4']],SFG='M4 3h2v18H4zm3 1h12l-3 4 3 4H7z';
+xQueue('sf',12,.04,9,1,700,async(x,y,S)=>{const r=await fetch(`https://seeclickfix.com/api/v2/issues?min_lat=${y.toFixed(5)}&min_lng=${x.toFixed(5)}&max_lat=${(y+S).toFixed(5)}&max_lng=${(x+S).toFixed(5)}&status=open,acknowledged,closed,archived&per_page=100&sort=created_at`);
+ if(!r.ok)throw new Error(r.status===429?'SeeClickFix busy':'SeeClickFix error '+r.status);
+ for(const o of (await r.json()).issues||[]){const lat=+o.lat,lng=+o.lng;if(!isFinite(lat)||!isFinite(lng)||XF.sf.has(o.id)||lat<y||lat>y+S||lng<x||lng>x+S)continue;const st=Math.max(0,SFK.findIndex(k=>k[0].toLowerCase()===String(o.status||'').toLowerCase()));
+  XF.sf.set(o.id,pt(lng,lat,{id:o.id,st,name:(o.summary||'Report').trim(),desc:(o.description||'').replace(/\s+/g,' ').trim().slice(0,400),addr:o.address||'',day:(o.created_at||'').slice(0,10),votes:o.vote_count||0,url:o.html_url||'https://seeclickfix.com/issues/'+o.id,img:o.media?.image_full||''}))}});
+xLayer('sf',SRC.findIndex(C=>C.pre==='sf'),{c:['match',['get','st'],...SFK.flatMap((k,i)=>i?[i,k[1]]:[]),SFK[0][1]]},['concat','sf-',['to-string',['get','st']]],12,15.5,1);
+map.on('load',()=>SFK.forEach((k,i)=>map.addImage('sf-'+i,badge(k[1],SFG),{pixelRatio:2})));
+function selectSf(f){const p=f.properties,k=SFK[+p.st]||SFK[0],d=xCard('sf|'+p.id,f.geometry.coordinates,p.name,k[0],k[1],[p.day?'Reported '+p.day:'',p.votes?p.votes+' votes':''].filter(Boolean).join(' · ')||'SeeClickFix',[p.desc,p.addr],p.url,'SeeClickFix (CC BY-NC-SA)');
+ if(p.img){cimg.onload=()=>{cimg.hidden=false};cimg.onerror=()=>{cimg.hidden=true};cimg.alt=p.name;cimg.src=p.img}}
+
+/* ---------- Street photos: Panoramax, the open federated street-level imagery catalogue. STAC search per 0.01 degree square at zoom 15+ ---------- */
+const PXC='#7fd8ff',PX='https://api.panoramax.xyz/api/';
+xQueue('px',15,.01,9,2,200,async(x,y,S)=>{const r=await fetch(`${PX}search?bbox=${x.toFixed(5)},${y.toFixed(5)},${(x+S).toFixed(5)},${(y+S).toFixed(5)}&limit=500`);if(!r.ok)throw new Error(r.status===429?'Panoramax busy':'Panoramax error '+r.status);
+ for(const o of (await r.json()).features||[]){const g=o.geometry?.coordinates;if(!g||XF.px.has(o.id))continue;const pr=o.properties||{};
+  XF.px.set(o.id,pt(g[0],g[1],{id:o.id,name:'Street photo',day:(pr.datetime||'').slice(0,10),by:pr['geovisio:producer']||'',lic:pr.license||'',az:pr['view:azimuth']??''}))}});
+xLayer('px',SRC.findIndex(C=>C.pre==='px'),{c:PXC,r:['interpolate',['linear'],['zoom'],15,1.6,17,3.2]},null,15,18.5);
+function selectPx(f){const p=f.properties;xCard('px|'+p.id,f.geometry.coordinates,p.day?'Street photo, '+p.day:'Street photo','Photo',PXC,[p.by?'by '+p.by:'',p.lic].filter(Boolean).join(' · ')||'Panoramax',[p.az!==''?'Facing '+['N','NE','E','SE','S','SW','W','NW'][Math.round(((+p.az%360)+360)%360/45)%8]:''],`https://api.panoramax.xyz/#focus=pic&pic=${p.id}`,'Open in Panoramax');
+ cimg.onload=()=>{cimg.hidden=false};cimg.onerror=()=>{cimg.hidden=true};cimg.alt='Street photo';cimg.src=`${PX}pictures/${p.id}/sd.jpg`}
+
 /* ---------- submenus: the types inside each rail entry, in a dropdown at the top of the drawer ---------- */
 const dd=document.getElementById('dd'),ddb=document.getElementById('ddb'),subKey=i=>isSrc(i)?srcOf(i).pre:'c'+i;
 function defSub(id,rows,o){const st=SUBST[id]||{};SUB[id]={rows,on:o.on||rows.map(r=>st[r[2]]!==false),ix:new Map(rows.map((r,j)=>[r[2],j])),...o}}
@@ -918,6 +972,9 @@ defSub('nat',NAT.map((n,i)=>[n[1],n[2],i]),{p:'ti',all:()=>[...NF.values()]});
 defSub('osm',OSMK.map((k,i)=>[['amenity=toilets','amenity=drinking_water'][i],k[1],i]),{p:'w',all:()=>[...XF.osm.values()]});
 defSub('ux',[],{p:'tag',dyn:new Set(Object.keys(SUBST.ux||{})),col:f=>UXK[f.properties.k][1],all:()=>[...XF.ux.values()]});
 defSub('hood',[...HC.map((h,i)=>[h[0],h[1],i]),['Other','#9aa6c4',-1]],{p:'hc',all:()=>HOODF});
+defSub('lp',[],{p:'tag',dyn:new Set(Object.keys(SUBST.lp||{})),col:()=>LPC,all:()=>[...XF.lp.values()]});
+defSub('gb',NAT.map((n,i)=>[n[1],n[2],i]),{p:'ti',all:()=>[...XF.gb.values()]});
+defSub('sf',SFK.map((k,i)=>[k[0],k[1],i]),{p:'st',all:()=>[...XF.sf.values()]});
 map.on('load',()=>{SRC.forEach((C,j)=>{if(!SON[j])C.layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility','none'))});for(const id in SUB)if(id[0]!=='c'&&id!=='wiki')subApply(id);applyFilter()});
 function subSet(i,js,v){const id=subKey(i),S=SUB[id];for(const j of js)S.on[j]=v;if(v&&!isOn(i))setOn(i,true);subSave(id);subApply(id);
  msub.querySelectorAll('.sr button').forEach((b,j)=>b.setAttribute('aria-pressed',S.on[j]));srcLater();refresh();fillMenu()}
