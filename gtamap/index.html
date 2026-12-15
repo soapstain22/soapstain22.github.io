@@ -340,7 +340,7 @@ const style={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{
 /* ---------- map ---------- */
 const LINKED=/^#[\d.]+\/-?[\d.]+\/-?[\d.]+/.test(location.hash);let VIEW=null;try{VIEW=JSON.parse(localStorage.getItem('gtamap:view'))}catch(e){}
 const map=new maplibregl.Map({container:'map',style,hash:true,center:VIEW?VIEW.c:[0,20],zoom:VIEW?VIEW.z:2,minZoom:2,maxZoom:19.5,attributionControl:false,dragRotate:true,pitchWithRotate:true});
-map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://hoodmaps.com">Hoodmaps</a> · <a href="https://wplace.live">wplace</a> · <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://seeclickfix.com">SeeClickFix</a> · <a href="https://panoramax.fr">Panoramax</a>'}),'bottom-right');
+map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://hoodmaps.com">Hoodmaps</a> · <a href="https://wplace.live">wplace</a> · <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://www.wikidata.org">Wikidata</a> · <a href="https://seeclickfix.com">SeeClickFix</a> · <a href="https://panoramax.fr">Panoramax</a> · <a href="https://www.fcc.gov/wireless/systems-utilities/antenna-structure-registration">FCC ASR</a>'}),'bottom-right');
 
 /* badge icons, drawn once per category */
 function badgeImage(i){return badge(CATS[i].c,CATS[i].g)}
@@ -424,6 +424,8 @@ const SRC=[
  {n:'Street reports',by:'SeeClickFix',pre:'sf',c:'#ff8a3d',g:'M4 3h2v18H4zm3 1h12l-3 4 3 4H7z',layers:['sf-dots','sf-icons'],items:()=>[...XF.sf.values()],look:f=>({g:SFG,c:SFK[f.properties.st][1]}),key:f=>'sf|'+f.properties.id,pick:f=>selectSf(f)},
  {n:'Street photos',by:'Panoramax',pre:'px',c:'#7fd8ff',g:'M12 5c5 0 9 4.5 10 7-1 2.5-5 7-10 7S3 14.5 2 12c1-2.5 5-7 10-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',layers:['px-dots','px-icons'],items:()=>[...XF.px.values()],key:f=>'px|'+f.properties.id,pick:f=>selectPx(f)},
  {n:'Neighbourhood vibes',by:'Hoodmaps',pre:'hood',c:'#ff7ac2',g:'M2 3h20v13H11l-6 5v-5H2z',layers:['hood-wash','hood-names'],items:()=>HOODF,key:f=>'hood|'+f.properties.name+'|'+f.geometry.coordinates[0]+'|'+f.geometry.coordinates[1],pick:f=>selectHood(f)},
+ {n:'Utilities',by:'OpenStreetMap',pre:'inf',c:'#ffd23f',g:'M13 2 4 14h6l-1 8 9-12h-6z',layers:['inf-lines','inf-dots','inf-icons'],items:()=>[...XF.inf.values()],look:f=>({g:INFK[f.properties.k][2],c:INFK[f.properties.k][1]}),key:f=>'inf|'+f.properties.id,pick:f=>selectInf(f)},
+ {n:'Antenna towers',by:'FCC registry',pre:'fcc',c:'#ff5fd2',g:'M11 2h2v3.2l5.5 16.8h-2.3l-1.3-4h-5.8l-1.3 4H5.5L11 5.2zm1 6.2L10.1 14h3.8zM5.6 3.8l1.4 1.4a7 7 0 0 0 0 9.6l-1.4 1.4a9 9 0 0 1 0-12.4zm12.8 0a9 9 0 0 1 0 12.4L17 14.8a7 7 0 0 0 0-9.6z',layers:['fcc-dots','fcc-icons'],items:()=>[...XF.fcc.values()],look:f=>({g:MASTG,c:FCCK[f.properties.g][1]}),key:f=>'fcc|'+f.properties.usi,pick:f=>selectFcc(f)},
  {n:'Pixel art',by:'wplace',pre:'wp',c:'#ff5f57',g:'M3 3h6v6H3zm6 6h6v6H9zm6-6h6v6h-6zM3 15h6v6H3zm12 0h6v6h-6z',layers:[],toggle:v=>{wpOn=v;wpDraw()},items:()=>[],key:()=>'',pick:()=>{}}];
 const NC=CATS.length,SON=SRC.map(C=>LIT[C.n]===true),lit=pre=>{const j=SRC.findIndex(C=>C.pre===pre);return j<0||SON[j]},isSrc=i=>i>=NC,srcOf=i=>SRC[i-NC];
 function srcCounts(){const b=map.getBounds();SRC.forEach((C,j)=>{const e=document.getElementById('n'+(NC+j));if(e)e.textContent=shown(C).filter(f=>b.contains(f.geometry.coordinates)).length.toLocaleString()});if(openCat>=NC)fillMenu()}
@@ -678,10 +680,11 @@ function selectRR(f){camOff();const p=f.properties,ll=f.geometry.coordinates,url
  map.getSource('sel')?.setData({type:'Feature',geometry:{type:'Point',coordinates:ll}});syncGo();card.hidden=false;markRow();addr(sel.ll)}
 
 /* ---------- more point sources: OSM toilets and drinking water, Commons photos, USGS earthquakes, OSM notes, bikeshare docks ---------- */
-const XF={osm:new Map(),com:new Map(),eq:new Map(),note:new Map(),bike:new Map(),ux:new Map(),tt:new Map(),lp:new Map(),gb:new Map(),sf:new Map(),px:new Map()},XL={},UA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};
+const XF={inf:new Map(),infx:new Map(),infl:new Map(),fcc:new Map(),osm:new Map(),com:new Map(),eq:new Map(),note:new Map(),bike:new Map(),ux:new Map(),tt:new Map(),lp:new Map(),gb:new Map(),sf:new Map(),px:new Map()},XL={},UA={'Api-User-Agent':'gtamap (https://soapstain22.github.io/gtamap/)'};
 const pt=(lng,lat,p)=>({type:'Feature',geometry:{type:'Point',coordinates:[+lng,+lat]},properties:p});
 const xDraw=(()=>{const t={};return pre=>{if(t[pre])return;t[pre]=setTimeout(()=>{t[pre]=0;map.getSource(pre)?.setData({type:'FeatureCollection',features:[...XF[pre].values()]});srcLater()},300)}})();
-function xGrid(minZ,S,max,pre){if(map.getZoom()<minZ||!lit(pre))return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
+const LITAS={infx:'inf',infl:'inf'};
+function xGrid(minZ,S,max,pre){if(map.getZoom()<minZ||!lit(LITAS[pre]||pre))return[];const b=map.getBounds(),c=map.getCenter().toArray(),out=[];
  for(let y=Math.floor(b.getSouth()/S);y<=Math.floor(b.getNorth()/S);y++)for(let x=Math.floor(b.getWest()/S);x<=Math.floor(b.getEast()/S);x++)out.push([x*S,y*S]);
  const mid=q=>hav(c,[q[0]+S/2,q[1]+S/2]);return out.sort((a,b)=>mid(a)-mid(b)).slice(0,max)}
 const XZ={},XS={};
@@ -789,6 +792,73 @@ function selectUx(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[]
  const yrs=p.from&&p.to?`In use ${p.from} to ${p.to}`:p.to?`Closed ${p.to}`:p.from?`Built ${p.from}`:'';
  xCard('ux|'+p.id,f.geometry.coordinates,p.name,UXK[k][0],UXK[k][1],sub,[p.g.includes('=')?p.g+', '+p.v:p.g+'='+p.v,p.old?'Formerly '+p.old:'',yrs,p.desc,p.acc==='private'||p.acc==='no'?'Marked no public access on OpenStreetMap':'Most sites are private land. Check before you go in.'],
   w?`https://${w[1]}.wikipedia.org/wiki/${encodeURIComponent(w[2].replace(/ /g,'_'))}`:`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,w?'Wikipedia':'OpenStreetMap')}
+
+/* ---------- Utilities: water, power, telecom, gas, waste and sirens from OpenStreetMap.
+   US: 1-degree tiles in infra/osm/, mirrored weekly by .github/workflows/osm-infra.yml. Outside the US: live Overpass at zoom 11+.
+   Power lines: live Overpass everywhere at zoom 11+. Kind numbers match kind() in the workflow ---------- */
+const MASTG='M11 2h2v3.2l5.5 16.8h-2.3l-1.3-4h-5.8l-1.3 4H5.5L11 5.2zm1 6.2L10.1 14h3.8zM5.6 3.8l1.4 1.4a7 7 0 0 0 0 9.6l-1.4 1.4a9 9 0 0 1 0-12.4zm12.8 0a9 9 0 0 1 0 12.4L17 14.8a7 7 0 0 0 0-9.6z';
+const INFK=[['Water treatment','#4fc3ff','M12 2c3 4.5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7.5 6-12z','man_made=water_works'],
+ ['Water tower & tank','#8fe3ff','M6 3h12v7H6zM8 10h2v11H8zm6 0h2v11h-2zM10 15h4v2h-4z','man_made=water_tower'],
+ ['Pumping station','#5f9dff','M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm-1.2 4v5H8l4 5 4-5h-2.8V7z','man_made=pumping_station'],
+ ['Wastewater','#9a8cff','M12 2c2 3 4 5 4 7.5a4 4 0 0 1-8 0C8 7 10 5 12 2zM3 15h18v2.5H3zm0 4h18v2.5H3z','man_made=wastewater_plant'],
+ ['Dam','#5fe0c0','M3 5h5l2 15H3zM11 6h10v3h-9.6zM11.8 11H21v3h-8.8zM12.6 16H21v3h-8z','waterway=dam'],
+ ['Power plant','#ffd23f','M13 2 4 14h6l-1 8 9-12h-6z','power=plant'],
+ ['Substation','#ffa62b','M4 4h16v16H4zm8.6 2L8 13h3.4l-1 5L16 11h-3.4z','power=substation'],
+ ['Power line','#ffe27a','M11 2h2l2 6h4v2h-3.3l3.8 12h-2.2L16 18H8l-1.3 4H4.5l3.8-12H5V8h4zm1 4.5-.6 1.5h1.2zM10 10l-1.3 6h6.6L14 10z','power=line'],
+ ['Cell & radio mast','#ff5fd2',MASTG,'tower:type=communication'],
+ ['Phone exchange & data center','#d48bff','M4 3h16v18H4zm3 3v2h10V6zm0 5v2h10v-2zm0 5v2h10v-2z','telecom=*'],
+ ['Gas','#ff7b3d','M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z','man_made=gasometer'],
+ ['Waste & landfill','#b5c45a','M5 6h14v2H5zM9 3h6v2H9zM6.5 9h11l-1 12h-9z','landuse=landfill'],
+ ['Siren','#ff4f4f','M6 20v-6a6 6 0 0 1 12 0v6zM4 20h16v2H4zM11 2h2v3h-2zM3.5 6l1.4-1.4 2 2L5.5 8zM20.5 6l-2 2-1.4-1.4 2-2z','emergency=siren']];
+const INFKEEP=['operator','voltage','substation','plant:source','plant:output:electricity','plant:method','height','content','capacity','start_date','tower:construction','communication:mobile_phone','communication:radio','communication:television','communication:microwave','siren:purpose','ref','owner','water_tower:shape'];
+function infKind(t){const m=t.man_made,p=t.power;
+ if(p==='plant')return 5;if(p==='substation')return 6;if(m==='water_works')return 0;if(m==='wastewater_plant')return 3;if(m==='pumping_station')return 2;
+ if(m==='water_tower'||m==='reservoir_covered'||(m==='storage_tank'&&/water/.test(t.content||'')))return 1;if(t.waterway==='dam')return 4;
+ if((m==='mast'||m==='tower'||m==='communications_tower')&&(m==='communications_tower'||t['tower:type']==='communication'||Object.keys(t).some(k=>k.startsWith('communication:')&&t[k]==='yes')))return 8;
+ if(/^(exchange|data_center|central_office)$/.test(t.telecom||'')||t.building==='data_center')return 9;
+ if(m==='gasometer'||t.pipeline==='substation'||(m==='storage_tank'&&/gas/.test(t.content||'')))return 10;
+ if(t.landuse==='landfill'||t.amenity==='waste_transfer_station'||(t.amenity==='recycling'&&t.recycling_type==='centre'))return 11;
+ if(t.emergency==='siren')return 12;return -1}
+const INFQ='nwr[power~"^(plant|substation)$"];nwr[man_made~"^(water_works|wastewater_plant|pumping_station|water_tower|reservoir_covered|gasometer|communications_tower)$"];nwr[man_made=storage_tank][content~"water|gas"];way[waterway=dam];nwr[man_made~"^(mast|tower)$"]["tower:type"=communication];nwr[man_made=mast]["communication:mobile_phone"=yes];nwr[telecom~"^(exchange|data_center|central_office)$"];nwr[building=data_center];nwr[pipeline=substation];nwr[landuse=landfill];nwr[amenity=waste_transfer_station];nwr[amenity=recycling][recycling_type=centre];node[emergency=siren];';
+const USBOX=[[-125,24,-66,50],[-170,51,-129,72],[-161,18,-154,23]],inUS=(x,y)=>USBOX.some(b=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]);
+const infAdd=(lng,lat,k,id,name,t)=>{if(k>=0&&!XF.inf.has(id))XF.inf.set(id,pt(lng,lat,{id,k,name:name||'',t:JSON.stringify(t||{})}))};
+/* mirrored 1-degree tiles listed in an index.json; loads the tiles nearest the middle of the view first */
+function tileGo(pre,dir,minZ,each){let idx=null;const got=new Set();XZ[pre]=minZ;
+ const go=async()=>{if(!lit(pre)||map.getZoom()<minZ)return;idx=idx||fetch(dir+'index.json').then(r=>r.ok?r.json():{tiles:{}}).catch(()=>({tiles:{}}));const ix=await idx,T=ix.tiles||{};
+  if(!Object.keys(T).length){idx=null;return}
+  const b=map.getBounds(),c=map.getCenter(),ks=[];
+  for(let y=Math.floor(b.getSouth());y<=Math.floor(b.getNorth());y++)for(let x=Math.floor(b.getWest());x<=Math.floor(b.getEast());x++){const k=y+'_'+x;if(T[k]&&!got.has(k))ks.push([k,(x+.5-c.lng)**2+(y+.5-c.lat)**2])}
+  ks.sort((a,z)=>a[1]-z[1]);for(const[k]of ks.slice(0,16)){got.add(k);fetch(dir+k+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{each(j);xDraw(pre)}).catch(()=>got.delete(k))}};
+ map.on('load',go);map.on('moveend',go)}
+tileGo('inf','infra/osm/',8,j=>{for(const r of j.f||[])infAdd(r[0],r[1],r[2],r[3],r[4],r[5])});
+xQueue('infx',11,.1,6,1,1000,async(x,y,S)=>{if(inUS(x+S/2,y+S/2))return;const j=await ovp(`[out:json][timeout:40][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];(${INFQ});out center tags qt;`);
+ for(const o of j.elements||[]){const lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},keep={};for(const k of INFKEEP)if(k in t)keep[k]=t[k];infAdd(+lng.toFixed(5),+lat.toFixed(5),infKind(t),o.type[0]+o.id,t.name,keep)}xDraw('inf')});
+const kvOf=v=>Math.max(0,...String(v||'').split(/[;,]/).map(x=>+x).filter(x=>x>0).map(x=>x>=1000?x/1000:x));
+const kvText=v=>{const a=[...new Set(String(v||'').split(/[;,]/).map(x=>+x).filter(x=>x>0).map(x=>x>=1000?x/1000:x))].sort((a,z)=>z-a);return a.length?a.join(' / ')+' kV':''};
+xQueue('infl',11,.1,6,1,1000,async(x,y,S)=>{const j=await ovp(`[out:json][timeout:40][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];way[power=line];out geom tags qt;`);
+ for(const o of j.elements||[]){const id='w'+o.id;if(XF.infl.has(id)||!o.geometry||o.geometry.length<2)continue;const t=o.tags||{};
+  XF.infl.set(id,{type:'Feature',geometry:{type:'LineString',coordinates:o.geometry.map(g=>[+g.lon.toFixed(5),+g.lat.toFixed(5)])},properties:{id,k:7,kv:kvOf(t.voltage),name:kvText(t.voltage)||t.name||'',op:t.operator||''}})}});
+xLayer('inf',16,{c:['match',['get','k'],...INFK.flatMap((k,i)=>[i,k[1]]),'#ffd23f'],r:['interpolate',['linear'],['zoom'],8,1.6,11,2.6,14,4.2]},['concat','inf-',['to-string',['get','k']]],8,14,1);
+map.on('load',()=>{INFK.forEach((k,i)=>map.addImage('inf-'+i,badge(k[1],k[2]),{pixelRatio:2}));map.addSource('infl',{type:'geojson',data:empty()});
+ map.addLayer({id:'inf-lines',type:'line',source:'infl',minzoom:11,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['interpolate',['linear'],['get','kv'],0,'#ffe27a',100,'#ffc24a',230,'#ff8a3d',345,'#ff5a3c',500,'#ff3b6e'],'line-width':['interpolate',['linear'],['zoom'],11,['interpolate',['linear'],['get','kv'],0,.6,345,1.6],16,['interpolate',['linear'],['get','kv'],0,1.6,345,4]],'line-opacity':.85}},'inf-dots')});
+const commOf=t=>{const a=[['mobile_phone','phones'],['radio','radio'],['television','TV'],['microwave','microwave links']].filter(([k])=>t['communication:'+k]==='yes').map(x=>x[1]);return a.length?'Carries '+a.join(', '):''};
+function selectInf(f){const p=f.properties,k=+p.k,K=INFK[k],[,typ,id]=p.id.match(/^(.)(\d+)$/)||[];let t={};try{t=JSON.parse(p.t||'{}')}catch(e){}
+ const src=t['plant:source']?pretty(t['plant:source'].replace(/;/g,', ')):'',out=t['plant:output:electricity']&&t['plant:output:electricity']!=='yes'?t['plant:output:electricity']:'';
+ xCard('inf|'+p.id,f.geometry.coordinates,p.name||K[0],K[0],K[1],[t.operator?'Run by '+t.operator:t.owner?'Owned by '+t.owner:'',t.ref?'Ref '+t.ref:''].filter(Boolean).join(' · ')||'OpenStreetMap',
+  [[src,out?out+' output':''].filter(Boolean).join(' · '),kvText(t.voltage),t.substation?pretty(t.substation)+' substation':'',t.height?'Height '+t.height+(isFinite(t.height)?' m':''):'',t['tower:construction']?pretty(t['tower:construction'])+' construction':'',commOf(t),
+   t.content&&k!==1?'Holds '+t.content:'',t.capacity?'Capacity '+t.capacity:'',t['siren:purpose']?pretty(t['siren:purpose'])+' siren':'',t.start_date?'Since '+t.start_date:''],
+  `https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,'OpenStreetMap')}
+
+/* ---------- FCC Antenna Structure Registration: every registered US antenna tower. 1-degree tiles in infra/fcc/, mirrored weekly by .github/workflows/fcc-towers.yml.
+   Registration is required for structures over 200 ft or near airports, so short rooftop and small-cell sites are mostly absent (OpenStreetMap masts fill some of them in) ---------- */
+const FCCK=[['Guyed tower','#ff5fd2'],['Lattice tower','#ff8ae0'],['Monopole & mast','#e07bff'],['On a building or bridge','#9b8cff'],['Tank, stack & other','#7fb8ff']];
+const FCCT={GTOWER:'Guyed tower',LTOWER:'Lattice tower',TOWER:'Free-standing tower',NTOWER:'Multiple structures',MTOWER:'Monopole',MAST:'Mast',POLE:'Pole',UPOLE:'Utility pole',PIPE:'Pipe',TREE:'Tree',B:'Building',BANT:'Antenna on a building',BMAST:'Mast on a building',BPIPE:'Pipe on a building',BPOLE:'Pole on a building',BTWR:'Tower on a building',BRIDG:'Bridge',TANK:'Tank',NNTANK:'Tank',NNGTANK:'Tank',NNLTANK:'Tank',NNMTANK:'Tank',STACK:'Smokestack',SILO:'Silo',SIGN:'Sign',RIG:'Oil rig',ARCH:'Arch',PDOME:'Dome'};
+tileGo('fcc','infra/fcc/',8,j=>{const o=j.o||[];for(const r of j.f||[]){const id=r[5];if(!XF.fcc.has(id))XF.fcc.set(id,pt(r[0],r[1],{id,g:r[2],st:r[3],h:r[4]??-1,usi:r[5],reg:r[6],name:o[r[7]]||'',city:r[8]||''}))}});
+xLayer('fcc',17,{c:['match',['get','g'],...FCCK.flatMap((k,i)=>[i,k[1]]),'#ff5fd2'],r:['interpolate',['linear'],['zoom'],8,1.6,11,2.6,14.5,4.2]},['concat','fcc-',['to-string',['get','g']]],8,14.5);
+map.on('load',()=>FCCK.forEach((k,i)=>map.addImage('fcc-'+i,badge(k[1],MASTG),{pixelRatio:2})));
+function selectFcc(f){const p=f.properties,h=+p.h,K=FCCK[+p.g]||FCCK[4];
+ xCard('fcc|'+p.usi,f.geometry.coordinates,p.name||'Registered antenna structure',K[0],K[1],[FCCT[p.st]||p.st,h>0?`${Math.round(h)} m (${Math.round(h*3.281)} ft) tall`:''].filter(Boolean).join(' · '),
+  ['Registration '+p.reg,p.city],`https://wireless2.fcc.gov/UlsApp/AsrSearch/asrRegistration.jsp?regKey=${p.usi}`,'FCC registration')}
 
 /* ---------- Tag tree: every OpenStreetMap key and value from taginfo, dragged into a boolean expression, fetched through Overpass ----------
    The expression is a tree of groups (all of / any of / none of / not all of) holding tag conditions (exists, missing, =, ≠, regex ~, !~).
@@ -975,6 +1045,8 @@ defSub('hood',[...HC.map((h,i)=>[h[0],h[1],i]),['Other','#9aa6c4',-1]],{p:'hc',a
 defSub('lp',[],{p:'tag',dyn:new Set(Object.keys(SUBST.lp||{})),col:()=>LPC,all:()=>[...XF.lp.values()]});
 defSub('gb',NAT.map((n,i)=>[n[1],n[2],i]),{p:'ti',all:()=>[...XF.gb.values()]});
 defSub('sf',SFK.map((k,i)=>[k[0],k[1],i]),{p:'st',all:()=>[...XF.sf.values()]});
+defSub('inf',INFK.map((k,i)=>[k[0],k[1],i]),{p:'k',all:()=>[...XF.inf.values()]});
+defSub('fcc',FCCK.map((k,i)=>[k[0],k[1],i]),{p:'g',all:()=>[...XF.fcc.values()]});
 map.on('load',()=>{SRC.forEach((C,j)=>{if(!SON[j])C.layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility','none'))});for(const id in SUB)if(id[0]!=='c'&&id!=='wiki')subApply(id);applyFilter()});
 function subSet(i,js,v){const id=subKey(i),S=SUB[id];for(const j of js)S.on[j]=v;if(v&&!isOn(i))setOn(i,true);subSave(id);subApply(id);
  msub.querySelectorAll('.sr button').forEach((b,j)=>b.setAttribute('aria-pressed',S.on[j]));srcLater();refresh();fillMenu()}

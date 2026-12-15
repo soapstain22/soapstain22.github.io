@@ -1,0 +1,111 @@
+name: FCC antenna towers
+on:
+  schedule:
+    - cron: '47 6 * * 2'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/fcc-towers.yml]
+permissions:
+  contents: write
+concurrency:
+  group: fcc-towers
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the FCC Antenna Structure Registration weekly file and cut it into 1-degree tiles
+        shell: python
+        run: |
+          import io, json, math, zipfile, hashlib, shutil, os, datetime, collections, urllib.request
+          UA = {'User-Agent': 'gtamap (https://soapstain22.github.io/gtamap/)'}
+          URLS = ['https://data.fcc.gov/download/pub/uls/complete/r_tower.zip', 'https://wireless2.fcc.gov/uls/data/complete/r_tower.zip']
+          raw = None
+          for u in URLS:
+              try:
+                  raw = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=300).read(); print('got', u, len(raw), 'bytes'); break
+              except Exception as e:
+                  print(u, 'failed:', e)
+          assert raw, 'no FCC download'
+          z = zipfile.ZipFile(io.BytesIO(raw))
+          def rows(name, tag):
+              n = next(x for x in z.namelist() if x.upper().endswith(name))
+              out = []
+              for line in z.read(n).decode('latin-1').replace('\r', '').split('\n'):
+                  if line.startswith(tag + '|'): out.append(line.split('|'))
+                  elif out and line: out[-1][-1] += ' ' + line.split('|')[0]; out[-1] += line.split('|')[1:]   # a value that ran onto the next line
+              return out
+          RA, CO, EN = rows('RA.DAT', 'RA'), rows('CO.DAT', 'CO'), rows('EN.DAT', 'EN')
+          print(len(RA), 'RA', len(CO), 'CO', len(EN), 'EN')
+          # structure type codes from the FCC ASR code list, sorted into the 5 groups the map shows (FCCK in gtamap/index.html)
+          GROUP = {'GTOWER': 0, 'LTOWER': 1, 'TOWER': 1, 'NTOWER': 1, 'MTOWER': 2, 'MAST': 2, 'POLE': 2, 'UPOLE': 2, 'PIPE': 2, 'TREE': 2,
+                   'B': 3, 'BANT': 3, 'BMAST': 3, 'BPIPE': 3, 'BPOLE': 3, 'BTWR': 3, 'BRIDG': 3,
+                   'TANK': 4, 'NNTANK': 4, 'NNGTANK': 4, 'NNLTANK': 4, 'NNMTANK': 4, 'STACK': 4, 'SILO': 4, 'SIGN': 4, 'RIG': 4, 'ARCH': 4, 'PDOME': 4}
+          STATES = set('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR VI GU AS MP'.split())
+          # the early columns are fixed; find the structure-type and state columns from the data, so a layout change cannot scramble them
+          def find(test, lo, hi):
+              best, bi = 0, None
+              for i in range(lo, hi):
+                  vals = [r[i].strip() for r in RA[:20000] if len(r) > i and r[i].strip()]
+                  s = sum(map(test, vals)) / max(1, len(vals))
+                  if len(vals) > 1000 and s > best: best, bi = s, i
+              assert best > .8, (best, bi)
+              return bi
+          ST = find(lambda v: v in GROUP, 20, 45)
+          SS = find(lambda v: v in STATES, 20, ST)
+          AGL = ST - 2
+          print('structure type col', ST, 'state col', SS, 'height col', AGL)
+          print('status codes', collections.Counter(r[8] for r in RA).most_common())
+          reg = {}
+          for r in RA:
+              if len(r) <= ST or r[1] != 'REG' or r[8] not in ('C', 'G') or r[13].strip(): continue
+              try: h = float(r[AGL])
+              except ValueError: h = None
+              reg[r[4]] = (r[3], r[ST].strip(), h, r[SS - 1].strip().title(), r[SS].strip())
+          own = {r[4]: r[7].strip() for r in EN if len(r) > 7 and r[1] == 'REG' and r[5] == 'O'}
+          def dms(d, m, s, hemi, tot):
+              try: v = float(d) + float(m) / 60 + float(s) / 3600
+              except ValueError:
+                  try: v = float(tot) / 3600
+                  except ValueError: return None
+              return -v if hemi.strip() in ('S', 'W') else v
+          pos = {}
+          for r in CO:
+              if len(r) < 16 or r[1] != 'REG' or r[4] not in reg: continue
+              if r[4] in pos and r[5] != 'T': continue
+              lat, lon = dms(r[6], r[7], r[8], r[9], r[10]), dms(r[11], r[12], r[13], r[14], r[15])
+              if lat is None or lon is None or not (-90 < lat < 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0): continue
+              pos[r[4]] = (lat, lon)
+          tiles = {}
+          for usi, (lat, lon) in pos.items():
+              rn, st, h, city, state = reg[usi]
+              t = tiles.setdefault(f'{math.floor(lat)}_{math.floor(lon)}', {'o': [], 'oi': {}, 'f': []})
+              o = own.get(usi, '')
+              if o not in t['oi']: t['oi'][o] = len(t['o']); t['o'].append(o)
+              t['f'].append([round(lon, 5), round(lat, 5), GROUP.get(st, 4), st, h, int(usi), rn, t['oi'][o], (city + ', ' + state).strip(', ')])
+          total = sum(len(t['f']) for t in tiles.values())
+          assert total > 40000, total
+          out = 'gtamap/infra/fcc'
+          blobs = {k: json.dumps({'o': t['o'], 'f': sorted(t['f'], key=lambda r: r[5])}, separators=(',', ':'), ensure_ascii=False) for k, t in sorted(tiles.items())}
+          h = hashlib.sha1(''.join(k + blobs[k] for k in blobs).encode()).hexdigest()
+          try:
+              if json.load(open(out + '/index.json')).get('hash') == h:
+                  print('no change'); raise SystemExit(0)
+          except (OSError, ValueError):
+              pass
+          shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+          for k, b in blobs.items():
+              open(f'{out}/{k}.json', 'w').write(b)
+          json.dump({'source': 'FCC Antenna Structure Registration, r_tower.zip', 'updated': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'hash': h, 'total': total,
+                     'tiles': {k: len(t['f']) for k, t in sorted(tiles.items())}}, open(out + '/index.json', 'w'), separators=(',', ':'))
+          print(total, 'structures in', len(tiles), 'tiles')
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A gtamap/infra/fcc
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Refresh FCC antenna towers"
+          git pull --rebase -q && git push

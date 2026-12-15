@@ -1,0 +1,104 @@
+name: US utilities from OpenStreetMap
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/osm-infra.yml]
+permissions:
+  contents: write
+concurrency:
+  group: osm-infra
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull water, power, telecom, gas, waste and siren features for the whole US through Overpass
+        shell: python
+        run: |
+          import json, math, time, datetime, hashlib, shutil, os, urllib.request, urllib.parse
+          UA = {'User-Agent': 'gtamap (https://soapstain22.github.io/gtamap/)'}
+          EP = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
+          US = 'area["ISO3166-1"="US"][admin_level=2]->.us;'
+          # one query per group keeps each answer a manageable size; the kind numbers match INFK in gtamap/index.html
+          PARTS = {
+            'plants': 'nwr[power=plant](area.us);',
+            'substations': 'nwr[power=substation](area.us);',
+            'water': 'nwr[man_made~"^(water_works|wastewater_plant|pumping_station|water_tower|reservoir_covered)$"](area.us);nwr[man_made=storage_tank][content~"water"](area.us);way[waterway=dam](area.us);',
+            'telecom': 'nwr[man_made~"^(mast|tower)$"]["tower:type"=communication](area.us);nwr[man_made=mast]["communication:mobile_phone"=yes](area.us);nwr[man_made=communications_tower](area.us);nwr[telecom~"^(exchange|data_center|central_office)$"](area.us);nwr[building=data_center](area.us);',
+            'other': 'nwr[man_made=gasometer](area.us);nwr[pipeline=substation](area.us);nwr[man_made=storage_tank][content~"gas"](area.us);nwr[landuse=landfill](area.us);nwr[amenity=waste_transfer_station](area.us);nwr[amenity=recycling][recycling_type=centre](area.us);node[emergency=siren](area.us);',
+          }
+          KEEP = ['operator', 'voltage', 'substation', 'plant:source', 'plant:output:electricity', 'plant:method', 'height', 'content', 'capacity', 'start_date', 'tower:construction',
+                  'communication:mobile_phone', 'communication:radio', 'communication:television', 'communication:microwave', 'siren:purpose', 'ref', 'owner', 'water_tower:shape']
+          def kind(t):
+              m, p = t.get('man_made'), t.get('power')
+              if p == 'plant': return 5
+              if p == 'substation': return 6
+              if m == 'water_works': return 0
+              if m == 'wastewater_plant': return 3
+              if m == 'pumping_station': return 2
+              if m in ('water_tower', 'reservoir_covered') or (m == 'storage_tank' and 'water' in t.get('content', '')): return 1
+              if t.get('waterway') == 'dam': return 4
+              if m in ('mast', 'tower', 'communications_tower') and (m == 'communications_tower' or t.get('tower:type') == 'communication' or any(k.startswith('communication:') and v == 'yes' for k, v in t.items())): return 8
+              if t.get('telecom') in ('exchange', 'data_center', 'central_office') or t.get('building') == 'data_center': return 9
+              if m == 'gasometer' or t.get('pipeline') == 'substation' or (m == 'storage_tank' and 'gas' in t.get('content', '')): return 10
+              if t.get('landuse') == 'landfill' or t.get('amenity') == 'waste_transfer_station' or (t.get('amenity') == 'recycling' and t.get('recycling_type') == 'centre'): return 11
+              if t.get('emergency') == 'siren': return 12
+              return -1
+          def ask(q):
+              body = urllib.parse.urlencode({'data': '[out:json][timeout:1200][maxsize:4000000000];' + US + '(' + q + ');out center tags qt;'}).encode()
+              last = None
+              for rnd in range(3):
+                  for u in EP:
+                      try:
+                          with urllib.request.urlopen(urllib.request.Request(u, data=body, headers=UA), timeout=1500) as r:
+                              j = json.load(r)
+                          if j.get('remark') and any(w in j['remark'].lower() for w in ('error', 'timed out', 'memory')):
+                              raise RuntimeError(j['remark'])
+                          return j['elements']
+                      except Exception as e:
+                          last = e; print('  ', u, 'failed:', str(e)[:200], flush=True); time.sleep(30)
+                  time.sleep(120)
+              raise SystemExit(f'Overpass gave up: {last}')
+          tiles, seen, kinds = {}, set(), [0] * 13
+          for name, q in PARTS.items():
+              els = ask(q); n = 0
+              for o in els:
+                  oid = o['type'][0] + str(o['id'])
+                  lat, lon = o.get('lat', (o.get('center') or {}).get('lat')), o.get('lon', (o.get('center') or {}).get('lon'))
+                  if oid in seen or lat is None or lon is None: continue
+                  t = o.get('tags') or {}; k = kind(t)
+                  if k < 0: continue
+                  seen.add(oid); n += 1; kinds[k] += 1
+                  key = f'{math.floor(lat)}_{math.floor(lon)}'
+                  tiles.setdefault(key, []).append([round(lon, 5), round(lat, 5), k, oid, t.get('name', ''), {x: t[x] for x in KEEP if x in t}])
+              print(name, len(els), 'elements,', n, 'kept', flush=True)
+              assert n > 100, (name, n)
+              time.sleep(20)
+          total = sum(kinds)
+          assert total > 20000, total
+          out = 'gtamap/infra/osm'
+          blobs = {k: json.dumps({'f': sorted(v, key=lambda r: r[3])}, separators=(',', ':'), ensure_ascii=False) for k, v in sorted(tiles.items())}
+          h = hashlib.sha1(''.join(k + blobs[k] for k in blobs).encode()).hexdigest()
+          try:
+              if json.load(open(out + '/index.json')).get('hash') == h:
+                  print('no change'); raise SystemExit(0)
+          except (OSError, ValueError):
+              pass
+          shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+          for k, b in blobs.items():
+              open(f'{out}/{k}.json', 'w').write(b)
+          json.dump({'source': 'OpenStreetMap via Overpass, ODbL', 'updated': datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'hash': h, 'total': total, 'kinds': kinds,
+                     'tiles': {k: len(v) for k, v in sorted(tiles.items())}}, open(out + '/index.json', 'w'), separators=(',', ':'))
+          print(total, 'features in', len(tiles), 'tiles; by kind', kinds)
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A gtamap/infra/osm
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Refresh US utilities from OpenStreetMap"
+          git pull --rebase -q && git push
