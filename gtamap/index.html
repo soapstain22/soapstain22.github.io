@@ -794,7 +794,7 @@ function selectUx(f){const p=f.properties,[,typ,id]=p.id.match(/^(.)(\d+)$/)||[]
   w?`https://${w[1]}.wikipedia.org/wiki/${encodeURIComponent(w[2].replace(/ /g,'_'))}`:`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[typ]}/${id}`,w?'Wikipedia':'OpenStreetMap')}
 
 /* ---------- Utilities: water, power, telecom, gas, waste and sirens from OpenStreetMap.
-   US: 1-degree tiles in infra/osm/, mirrored weekly by .github/workflows/osm-infra.yml. Outside the US: live Overpass at zoom 11+.
+   US: 1-degree tiles in infra/osm/, mirrored weekly by .github/workflows/osm-infra.yml. Outside the US, or before the first mirror lands: live Overpass at zoom 11+.
    Power lines: live Overpass everywhere at zoom 11+. Kind numbers match kind() in the workflow ---------- */
 const MASTG='M11 2h2v3.2l5.5 16.8h-2.3l-1.3-4h-5.8l-1.3 4H5.5L11 5.2zm1 6.2L10.1 14h3.8zM5.6 3.8l1.4 1.4a7 7 0 0 0 0 9.6l-1.4 1.4a9 9 0 0 1 0-12.4zm12.8 0a9 9 0 0 1 0 12.4L17 14.8a7 7 0 0 0 0-9.6z';
 const INFK=[['Water treatment','#4fc3ff','M12 2c3 4.5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7.5 6-12z','man_made=water_works'],
@@ -823,15 +823,16 @@ const INFQ='nwr[power~"^(plant|substation)$"];nwr[man_made~"^(water_works|wastew
 const USBOX=[[-125,24,-66,50],[-170,51,-129,72],[-161,18,-154,23]],inUS=(x,y)=>USBOX.some(b=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]);
 const infAdd=(lng,lat,k,id,name,t)=>{if(k>=0&&!XF.inf.has(id))XF.inf.set(id,pt(lng,lat,{id,k,name:name||'',t:JSON.stringify(t||{})}))};
 /* mirrored 1-degree tiles listed in an index.json; loads the tiles nearest the middle of the view first */
+const MIRRORED={};
 function tileGo(pre,dir,minZ,each){let idx=null;const got=new Set();XZ[pre]=minZ;
- const go=async()=>{if(!lit(pre)||map.getZoom()<minZ)return;idx=idx||fetch(dir+'index.json').then(r=>r.ok?r.json():{tiles:{}}).catch(()=>({tiles:{}}));const ix=await idx,T=ix.tiles||{};
-  if(!Object.keys(T).length){idx=null;return}
+ const go=async()=>{if(!lit(pre)||map.getZoom()<minZ)return;idx=idx||fetch(dir+'index.json').then(r=>r.ok?r.json():{tiles:{}}).catch(()=>({tiles:{}}));const ix=await idx,T=ix.tiles||{};MIRRORED[pre]=Object.keys(T).length>0;
+  if(!MIRRORED[pre]){idx=null;return}
   const b=map.getBounds(),c=map.getCenter(),ks=[];
   for(let y=Math.floor(b.getSouth());y<=Math.floor(b.getNorth());y++)for(let x=Math.floor(b.getWest());x<=Math.floor(b.getEast());x++){const k=y+'_'+x;if(T[k]&&!got.has(k))ks.push([k,(x+.5-c.lng)**2+(y+.5-c.lat)**2])}
   ks.sort((a,z)=>a[1]-z[1]);for(const[k]of ks.slice(0,16)){got.add(k);fetch(dir+k+'.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{each(j);xDraw(pre)}).catch(()=>got.delete(k))}};
  map.on('load',go);map.on('moveend',go)}
 tileGo('inf','infra/osm/',8,j=>{for(const r of j.f||[])infAdd(r[0],r[1],r[2],r[3],r[4],r[5])});
-xQueue('infx',11,.1,6,1,1000,async(x,y,S)=>{if(inUS(x+S/2,y+S/2))return;const j=await ovp(`[out:json][timeout:40][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];(${INFQ});out center tags qt;`);
+xQueue('infx',11,.1,6,1,1000,async(x,y,S)=>{if(inUS(x+S/2,y+S/2)&&MIRRORED.inf===undefined)await new Promise(r=>setTimeout(r,1500));if(inUS(x+S/2,y+S/2)&&MIRRORED.inf)return;const j=await ovp(`[out:json][timeout:40][bbox:${y.toFixed(5)},${x.toFixed(5)},${(y+S).toFixed(5)},${(x+S).toFixed(5)}];(${INFQ});out center tags qt;`);
  for(const o of j.elements||[]){const lat=o.lat??o.center?.lat,lng=o.lon??o.center?.lon;if(!isFinite(lat)||!isFinite(lng))continue;const t=o.tags||{},keep={};for(const k of INFKEEP)if(k in t)keep[k]=t[k];infAdd(+lng.toFixed(5),+lat.toFixed(5),infKind(t),o.type[0]+o.id,t.name,keep)}xDraw('inf')});
 const kvOf=v=>Math.max(0,...String(v||'').split(/[;,]/).map(x=>+x).filter(x=>x>0).map(x=>x>=1000?x/1000:x));
 const kvText=v=>{const a=[...new Set(String(v||'').split(/[;,]/).map(x=>+x).filter(x=>x>0).map(x=>x>=1000?x/1000:x))].sort((a,z)=>z-a);return a.length?a.join(' / ')+' kV':''};
