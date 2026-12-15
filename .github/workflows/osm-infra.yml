@@ -13,7 +13,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - name: Pull water, power, telecom, gas, waste and siren features for the whole US through Overpass
@@ -22,15 +22,13 @@ jobs:
           import json, math, time, datetime, hashlib, shutil, os, urllib.request, urllib.parse
           UA = {'User-Agent': 'gtamap (https://soapstain22.github.io/gtamap/)'}
           EP = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
-          US = 'area["ISO3166-1"="US"][admin_level=2]->.us;'
-          # one query per group keeps each answer a manageable size; the kind numbers match INFK in gtamap/index.html
-          PARTS = {
-            'plants': 'nwr[power=plant](area.us);',
-            'substations': 'nwr[power=substation](area.us);',
-            'water': 'nwr[man_made~"^(water_works|wastewater_plant|pumping_station|water_tower|reservoir_covered)$"](area.us);nwr[man_made=storage_tank][content~"water"](area.us);way[waterway=dam](area.us);',
-            'telecom': 'nwr[man_made~"^(mast|tower)$"]["tower:type"=communication](area.us);nwr[man_made=mast]["communication:mobile_phone"=yes](area.us);nwr[man_made=communications_tower](area.us);nwr[telecom~"^(exchange|data_center|central_office)$"](area.us);nwr[building=data_center](area.us);',
-            'other': 'nwr[man_made=gasometer](area.us);nwr[pipeline=substation](area.us);nwr[man_made=storage_tank][content~"gas"](area.us);nwr[landuse=landfill](area.us);nwr[amenity=waste_transfer_station](area.us);nwr[amenity=recycling][recycling_type=centre](area.us);node[emergency=siren](area.us);',
-          }
+          # the same statements as INFQ in gtamap/index.html; the kind numbers match INFK there
+          Q = ('nwr[power~"^(plant|substation)$"];nwr[man_made~"^(water_works|wastewater_plant|pumping_station|water_tower|reservoir_covered|gasometer|communications_tower)$"];'
+               'nwr[man_made=storage_tank][content~"water|gas"];way[waterway=dam];nwr[man_made~"^(mast|tower)$"]["tower:type"=communication];nwr[man_made=mast]["communication:mobile_phone"=yes];'
+               'nwr[telecom~"^(exchange|data_center|central_office)$"];nwr[building=data_center];nwr[pipeline=substation];nwr[landuse=landfill];nwr[amenity=waste_transfer_station];'
+               'nwr[amenity=recycling][recycling_type=centre];node[emergency=siren];')
+          # whole-country queries time out at every public Overpass server, so ask in 5-degree squares (lower 48, Alaska, Hawaii) and split any square that still fails
+          BOXES = [(x, y, 5) for x in range(-125, -65, 5) for y in range(24, 50, 5)] + [(x, y, 5) for x in range(-170, -129, 5) for y in range(51, 72, 5)] + [(-161, 18, 5)]
           KEEP = ['operator', 'voltage', 'substation', 'plant:source', 'plant:output:electricity', 'plant:method', 'height', 'content', 'capacity', 'start_date', 'tower:construction',
                   'communication:mobile_phone', 'communication:radio', 'communication:television', 'communication:microwave', 'siren:purpose', 'ref', 'owner', 'water_tower:shape']
           def kind(t):
@@ -48,24 +46,29 @@ jobs:
               if t.get('landuse') == 'landfill' or t.get('amenity') == 'waste_transfer_station' or (t.get('amenity') == 'recycling' and t.get('recycling_type') == 'centre'): return 11
               if t.get('emergency') == 'siren': return 12
               return -1
-          def ask(q):
-              body = urllib.parse.urlencode({'data': '[out:json][timeout:1200][maxsize:4000000000];' + US + '(' + q + ');out center tags qt;'}).encode()
-              last = None
-              for rnd in range(3):
-                  for u in EP:
-                      try:
-                          with urllib.request.urlopen(urllib.request.Request(u, data=body, headers=UA), timeout=1500) as r:
-                              j = json.load(r)
-                          if j.get('remark') and any(w in j['remark'].lower() for w in ('error', 'timed out', 'memory')):
-                              raise RuntimeError(j['remark'])
-                          return j['elements']
-                      except Exception as e:
-                          last = e; print('  ', u, 'failed:', str(e)[:200], flush=True); time.sleep(30)
-                  time.sleep(120)
-              raise SystemExit(f'Overpass gave up: {last}')
-          tiles, seen, kinds = {}, set(), [0] * 13
-          for name, q in PARTS.items():
-              els = ask(q); n = 0
+          def ask(x, y, d):
+              body = urllib.parse.urlencode({'data': f'[out:json][timeout:180][bbox:{y},{x},{y + d},{x + d}];({Q});out center tags qt;'}).encode()
+              for a in range(4):
+                  u = EP[a % len(EP)]
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(u, data=body, headers=UA), timeout=240) as r:
+                          j = json.load(r)
+                      if j.get('remark') and any(w in j['remark'].lower() for w in ('error', 'timed out', 'memory')):
+                          raise RuntimeError(j['remark'])
+                      return j['elements']
+                  except Exception as e:
+                      print(f'   {x},{y} +{d} at {u.split("/")[2]} failed: {str(e)[:120]}', flush=True); time.sleep(20 + 20 * a)
+              return None
+          tiles, seen, kinds, failed = {}, set(), [0] * 13, []
+          todo = list(BOXES)
+          while todo:
+              x, y, d = todo.pop(0)
+              els = ask(x, y, d)
+              if els is None:
+                  if d > 1.25: h = d / 2; todo[:0] = [(x, y, h), (x + h, y, h), (x, y + h, h), (x + h, y + h, h)]
+                  else: failed.append((x, y, d))
+                  continue
+              n = 0
               for o in els:
                   oid = o['type'][0] + str(o['id'])
                   lat, lon = o.get('lat', (o.get('center') or {}).get('lat')), o.get('lon', (o.get('center') or {}).get('lon'))
@@ -74,10 +77,10 @@ jobs:
                   if k < 0: continue
                   seen.add(oid); n += 1; kinds[k] += 1
                   key = f'{math.floor(lat)}_{math.floor(lon)}'
-                  tiles.setdefault(key, []).append([round(lon, 5), round(lat, 5), k, oid, t.get('name', ''), {x: t[x] for x in KEEP if x in t}])
-              print(name, len(els), 'elements,', n, 'kept', flush=True)
-              assert n > 100, (name, n)
-              time.sleep(20)
+                  tiles.setdefault(key, []).append([round(lon, 5), round(lat, 5), k, oid, t.get('name', ''), {z: t[z] for z in KEEP if z in t}])
+              print(f'{x},{y} +{d}: {len(els)} elements, {n} new, {sum(kinds)} so far', flush=True)
+              time.sleep(3)
+          assert not failed, f'gave up on {failed}; keeping the last mirror'
           total = sum(kinds)
           assert total > 20000, total
           out = 'gtamap/infra/osm'
