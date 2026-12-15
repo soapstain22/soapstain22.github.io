@@ -91,6 +91,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--coral);outline-
 .ctrls button:first-child{border-top:0}
 .ctrls svg{width:20px;height:20px;fill:var(--ink)}
 .ctrls button:hover{background:rgba(255,255,255,.07)}
+#infbtn[aria-pressed=true]{background:rgba(255,210,63,.14)}
+#infbtn[aria-pressed=true] svg{fill:#ffd23f}
 .status{position:absolute;left:calc(56px + max(24px,env(safe-area-inset-left)));bottom:max(24px,env(safe-area-inset-bottom));display:flex;align-items:baseline;gap:8px;font:500 13px var(--t);color:#b9c1d8;text-shadow:0 1px 3px #05080f;pointer-events:none}
 .status b{font:26px/1 var(--d);color:var(--ink);font-weight:400;font-variant-numeric:tabular-nums}
 .card{position:absolute;right:0;top:104px;width:380px;padding:24px 24px 20px}
@@ -259,6 +261,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;-webkit-user-select:none
   <button id="me" aria-label="Go to my location"><svg viewBox="0 0 24 24"><path d="M12 2 20 21 12 16.5 4 21z"/></svg></button>
   <button id="zin" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z"/></svg></button>
   <button id="zout" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M4 11h16v2H4z"/></svg></button>
+  <button id="infbtn" aria-label="Show utilities and antenna towers" aria-pressed="false" title="Utilities &amp; towers"><svg viewBox="0 0 24 24"><path d="M11 2h2l2 6h4v2h-3.3l3.8 12h-2.2L16 18H8l-1.3 4H4.5l3.8-12H5V8h4zm1 4.5-.6 1.5h1.2zM10 10l-1.3 6h6.6L14 10z"/></svg></button>
   <button id="tilt" aria-label="Toggle 3D view"><svg viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7zm0 2.3L5.3 8 12 11.7 18.7 8zM5 9.7v6.1l6 3.4v-6.2zm8 9.5 6-3.4V9.7l-6 3.3z"/></svg></button>
  </div>
  <aside class="card slab" id="card" hidden aria-live="polite">
@@ -437,7 +440,7 @@ let openCat=-1,rowOf=new Map();
 rail.innerHTML=CATS.map((C,i)=>`<button class="cat" aria-pressed="${ON[i]}" aria-expanded="false" aria-controls="menu" data-i="${i}" style="--c:${C.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg><span class="lbl">${C.n}<em id="n${i}"></em><i>right-click to show or hide</i></span></button>`).join('')+'<div class="gap"></div>'+SRC.map((C,j)=>`<button class="cat" aria-pressed="${SON[j]}" aria-expanded="false" aria-controls="menu" data-i="${NC+j}" style="--c:${C.c}"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="${C.g}"/></svg><span class="lbl">${C.n}<small>${C.by}</small><em id="n${NC+j}"></em><i>right-click to show or hide</i></span></button>`).join('');
 function applyFilter(){if(!map.getLayer('poi-dots'))return;map.setFilter('poi-dots',onFilter());map.setFilter('poi-icons',onFilter())}
 function litSave(){const o={};CATS.forEach((C,i)=>o[C.n]=ON[i]);SRC.forEach((C,j)=>o[C.n]=SON[j]);try{localStorage.setItem('gtamap:on',JSON.stringify(o))}catch(e){}}
-function setOn(i,v){if(isSrc(i)){const j=i-NC;if(v&&!SON[j])setTimeout(()=>{map.fire('moveend');if(srcOf(i).pre==='hood')reverse()},0);SON[j]=v;srcOf(i).toggle?.(v);srcOf(i).layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none'));rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(!v&&sel&&String(sel.key).startsWith(srcOf(i).pre+'|'))closeCard();litSave();return}ON[i]=v;rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(sel&&sel.cat>=0&&!ON[sel.cat])closeCard();applyFilter();litSave()}
+function setOn(i,v){if(isSrc(i)){const j=i-NC;if(v&&!SON[j])setTimeout(()=>{map.fire('moveend');if(srcOf(i).pre==='hood')reverse()},0);SON[j]=v;srcOf(i).toggle?.(v);srcOf(i).layers.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none'));rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(!v&&sel&&String(sel.key).startsWith(srcOf(i).pre+'|'))closeCard();syncInfBtn();litSave();return}ON[i]=v;rail.querySelector(`[data-i="${i}"]`).setAttribute('aria-pressed',v);if(i===openCat){mshow.setAttribute('aria-pressed',v);mhide.setAttribute('aria-pressed',!v);ml.classList.toggle('off',!v)}if(sel&&sel.cat>=0&&!ON[sel.cat])closeCard();applyFilter();litSave()}
 function loaded(){const out=[];for(const list of TC.values())for(const f of list)out.push(toF(f));return out}
 function fillMenu(){if(openCat<0)return;const i=openCat,src=isSrc(i),C=src?srcOf(i):CATS[i],h=here(),b=map.getBounds();
  const items=(src?shown(C).map(f=>({f,name:f.properties.name,ll:f.geometry.coordinates,key:C.key(f),...(C.look?C.look(f):{})})):loaded().filter(o=>o.cat===i&&(UNNAMED||o.named)&&poiOk(i,o))).filter(o=>b.contains(o.ll)).map(o=>[o,hav(h,o.ll)]).sort((a,b)=>a[1]-b[1]);
@@ -1127,6 +1130,11 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))res.
 /* ---------- controls ---------- */
 document.getElementById('zin').onclick=()=>map.zoomIn();document.getElementById('zout').onclick=()=>map.zoomOut();
 document.getElementById('me').onclick=findMe;
+/* built-in Utilities & towers button: one tap switches both infrastructure layers together */
+const infIdx=()=>['inf','fcc'].map(p=>NC+SRC.findIndex(C=>C.pre===p));
+function syncInfBtn(){const b=document.getElementById('infbtn');if(!b)return;const on=infIdx().some(i=>SON[i-NC]);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',(on?'Hide':'Show')+' utilities and antenna towers')}
+document.getElementById('infbtn').onclick=()=>{const ix=infIdx(),v=!ix.some(i=>SON[i-NC]);ix.forEach(i=>setOn(i,v));if(v&&map.getZoom()<8)map.easeTo({zoom:9,duration:600});syncInfBtn()};
+syncInfBtn();map.on('load',syncInfBtn);
 document.getElementById('tilt').onclick=()=>{const up=map.getPitch()<10;map.setLayoutProperty('bld-3d','visibility',up?'visible':'none');map.easeTo({pitch:up?55:0,bearing:up?map.getBearing():0,duration:600})};
 document.getElementById('crabbtn').onclick=()=>{if(window.crabGame)return crabGame();const sc=document.createElement('script');sc.src='crab.js?v='+Date.now();sc.onload=()=>crabGame();document.head.append(sc)};
 addEventListener('keydown',e=>{if(e.target===q)return;if(e.key==='Escape'){if(!menu.hidden)closeMenu();else closeCard()}});
